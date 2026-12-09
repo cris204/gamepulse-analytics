@@ -1,0 +1,53 @@
+@import "tailwindcss";
+
+/* GamePulse design tokens — dark-first. */
+:root {
+  --gp-canvas: #0b1120;
+  --gp-panel: #111a2e;
+  --gp-panel-raised: #16223a;
+  --gp-border: #22314f;
+  --gp-text: #e6ecf5;
+  --gp-muted: #8b9bb4;
+  --gp-accent: #2dd4bf;
+  --gp-accent-strong: #14b8a6;
+  --gp-win: #34d399;
+  --gp-loss: #f87171;
+  --gp-warn: #fbbf24;
+  color-scheme: dark;
+}
+
+@theme inline {
+  --color-canvas: var(--gp-canvas);
+  --color-panel: var(--gp-panel);
+  --color-panel-raised: var(--gp-panel-raised);
+  --color-line: var(--gp-border);
+  --color-ink: var(--gp-text);
+  --color-muted: var(--gp-muted);
+  --color-accent: var(--gp-accent);
+  --color-accent-strong: var(--gp-accent-strong);
+  --color-win: var(--gp-win);
+  --color-loss: var(--gp-loss);
+  --color-warn: var(--gp-warn);
+  --font-sans: ui-sans-serif, system-ui, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --font-mono: ui-monospace, "Cascadia Code", "SF Mono", Consolas, monospace;
+}
+
+body {
+  background: var(--gp-canvas);
+  color: var(--gp-text);
+  font-family: var(--font-sans);
+}
+
+:focus-visible {
+  outline: 2px solid var(--gp-accent);
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}
