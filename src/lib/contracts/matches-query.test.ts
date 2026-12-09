@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { matchesQuerySchema } from "./matches-query";
+import { matchesQuerySchema, nextSort, toggleDirection } from "./matches-query";
 
 describe("matchesQuerySchema", () => {
   it("applies defaults for empty params", () => {
@@ -44,5 +44,31 @@ describe("matchesQuerySchema", () => {
       sort: "date",
       dir: "desc",
     });
+  });
+});
+
+describe("toggleDirection", () => {
+  it("flips asc and desc", () => {
+    expect(toggleDirection("asc")).toBe("desc");
+    expect(toggleDirection("desc")).toBe("asc");
+  });
+});
+
+describe("nextSort (header click rule)", () => {
+  it.each([
+    // [current sort, current dir, clicked column, expected sort, expected dir]
+    ["date", "desc", "kda", "kda", "desc"], // new column starts descending
+    ["kda", "asc", "date", "date", "desc"], // ...even if the previous column was ascending
+    ["kda", "desc", "kda", "kda", "asc"], // same column flips direction
+    ["kda", "asc", "kda", "kda", "desc"], // ...in both directions
+    ["date", "desc", "date", "date", "asc"],
+  ] as const)("%s/%s + click on %s -> %s/%s", (sort, dir, clicked, expectedSort, expectedDir) => {
+    expect(nextSort({ sort, dir }, clicked)).toEqual({ sort: expectedSort, dir: expectedDir });
+  });
+
+  it("does not mutate the current state", () => {
+    const current = { sort: "kda", dir: "desc" } as const;
+    nextSort(current, "kda");
+    expect(current).toEqual({ sort: "kda", dir: "desc" });
   });
 });

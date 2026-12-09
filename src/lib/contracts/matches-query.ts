@@ -10,6 +10,20 @@ export const sortSchema = z.enum(["date", "kda"]);
 export type Dir = z.infer<typeof dirSchema>;
 export type Sort = z.infer<typeof sortSchema>;
 
+export function toggleDirection(dir: Dir): Dir {
+  return dir === "asc" ? "desc" : "asc";
+}
+
+export function nextSort(
+  current: { sort: Sort; dir: Dir },
+  clicked: Sort,
+): { sort: Sort; dir: Dir } {
+  if (current.sort === clicked) {
+    return { sort: clicked, dir: toggleDirection(current.dir) };
+  }
+  return { sort: clicked, dir: DEFAULT_DIR };
+}
+
 /**
  * Query for the paginated match history. Parses raw URL search params (strings).
  * Filters (queue, champion, result, date range) are added in a later P2 slice.
