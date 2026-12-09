@@ -1,6 +1,12 @@
 import { describe, expect, it } from "vitest";
 import type { MatchFact } from "@/lib/contracts/schemas";
-import { computeOverview, killParticipation, matchKda, totalCs } from "./overview";
+import {
+  aggregateKillParticipation,
+  computeOverview,
+  killParticipation,
+  matchKda,
+  totalCs,
+} from "./overview";
 
 let seq = 0;
 function fact(overrides: Partial<MatchFact> = {}): MatchFact {
@@ -116,5 +122,50 @@ describe("per-match helpers", () => {
   it("totalCs is null only when both components are missing", () => {
     expect(totalCs(fact({ laneMinions: null, neutralMinions: null }))).toBeNull();
     expect(totalCs(fact({ laneMinions: 100, neutralMinions: null }))).toBe(100);
+  });
+});
+
+describe("aggregateKillParticipation", () => {
+  it("returns null for an empty input", () => {
+    expect(aggregateKillParticipation([])).toBeNull();
+  });
+
+  it("is a ratio of sums: (2+3 + 6+4) / (10 + 20) = 50%", () => {
+    const kp = aggregateKillParticipation([
+      fact({ kills: 2, assists: 3, teamKills: 10 }), // 50% in this match
+      fact({ kills: 6, assists: 4, teamKills: 20 }), // 50% in this match
+    ]);
+    expect(kp).toBeCloseTo(50);
+  });
+
+  it("differs from the mean of per-match values", () => {
+    // Per-match: 100% and 25% -> mean 62.5%. Weighted: (5 + 5) / (5 + 20) = 40%.
+    const kp = aggregateKillParticipation([
+      fact({ kills: 5, assists: 0, teamKills: 5 }),
+      fact({ kills: 1, assists: 4, teamKills: 20 }),
+    ]);
+    expect(kp).toBeCloseTo(40);
+  });
+
+  it("skips matches with unknown or zero team kills in BOTH numerator and denominator", () => {
+    const kp = aggregateKillParticipation([
+      fact({ kills: 3, assists: 2, teamKills: 10 }),
+      fact({ kills: 99, assists: 99, teamKills: null }),
+      fact({ kills: 99, assists: 99, teamKills: 0 }),
+    ]);
+    expect(kp).toBeCloseTo(50);
+  });
+
+  it("ignores remakes and unknown results", () => {
+    const kp = aggregateKillParticipation([
+      fact({ kills: 1, assists: 1, teamKills: 4 }),
+      fact({ kills: 9, assists: 9, teamKills: 10, isRemake: true }),
+      fact({ kills: 9, assists: 9, teamKills: 10, win: null }),
+    ]);
+    expect(kp).toBeCloseTo(50);
+  });
+
+  it("returns null when no match has usable team kills", () => {
+    expect(aggregateKillParticipation([fact({ teamKills: null })])).toBeNull();
   });
 });

@@ -97,6 +97,34 @@ export function matchKda(fact: MatchFact): number | null {
   return ratio(fact.kills + fact.assists, fact.deaths);
 }
 
+/**
+ * Weighted kill participation over a window, in percent:
+ * sum(kills + assists) / sum(teamKills) * 100.
+ * Uses only eligible matches whose teamKills is known and > 0 (same rows in numerator
+ * and denominator). Returns null when no such match exists.
+ * Different from the mean of per-match participation — see docs/metrics.md.
+ */
+export function aggregateKillParticipation(facts: MatchFact[]): number | null {
+  let killsAndAssists = 0;
+  let teamKills = 0;
+
+  for (const fact of facts) {
+
+    if (!isEligible(fact)) {
+      continue;
+    }
+
+    if (fact.teamKills === null || fact.teamKills <= 0){
+       continue;
+    }
+    killsAndAssists += fact.kills + fact.assists;
+    teamKills += fact.teamKills;
+  } 
+
+  const fraction = ratio(killsAndAssists, teamKills);
+  return fraction === null ? null : fraction * 100
+}
+
 /** Per-match kill participation in percent; null when team kills unknown or zero. */
 export function killParticipation(fact: MatchFact): number | null {
   if (fact.teamKills === null || fact.teamKills === 0) return null;
