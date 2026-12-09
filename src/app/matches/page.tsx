@@ -4,13 +4,25 @@ import { Suspense } from "react";
 import { Pagination } from "@/components/ui/pagination";
 import { EmptyState, Panel } from "@/components/ui/panel";
 import { MatchTable } from "@/features/matches/match-table";
-import { DEFAULT_PAGE_SIZE, matchesQuerySchema } from "@/lib/contracts/matches-query";
+import {
+  DEFAULT_DIR,
+  DEFAULT_PAGE_SIZE,
+  DEFAULT_SORT,
+  type Dir,
+  type Sort,
+  matchesQuerySchema,
+} from "@/lib/contracts/matches-query";
 import { flattenParams, type RawSearchParams } from "@/lib/url";
 import { getAnalyticsRepository } from "@/services";
 
 export const metadata: Metadata = { title: "Matches" };
 
 const PATHNAME = "/matches";
+
+const ORDER_LABELS = {
+  date: { desc: "newest first", asc: "oldest first" },
+  kda: { desc: "highest KDA first", asc: "lowest KDA first" },
+} as const satisfies Record<Sort, Record<Dir, string>>;
 
 /** Static shell: rendered at build time. Only <MatchHistory> depends on the URL. */
 export default function MatchesPage({ searchParams }: { searchParams: Promise<RawSearchParams> }) {
@@ -46,15 +58,26 @@ async function MatchHistory({ searchParams }: { searchParams: Promise<RawSearchP
 
   const result = await getAnalyticsRepository().getMatches(parsed.data);
   // Links carry only validated, non-default params; unknown URL input is never echoed back.
-  const linkParams: Record<string, string> =
-    parsed.data.pageSize === DEFAULT_PAGE_SIZE ? {} : { pageSize: String(parsed.data.pageSize) };
+  const linkParams: Record<string, string> = {};
+  if (parsed.data.pageSize !== DEFAULT_PAGE_SIZE) {
+    linkParams.pageSize = String(parsed.data.pageSize);
+  }
+
+  if (parsed.data.sort !== DEFAULT_SORT) {
+    linkParams.sort = parsed.data.sort;
+  }
+
+  if (parsed.data.dir !== DEFAULT_DIR) {
+    linkParams.dir = parsed.data.dir;
+  }
+
   const from = result.items.length === 0 ? 0 : (result.page - 1) * result.pageSize + 1;
   const to = from === 0 ? 0 : from + result.items.length - 1;
 
   return (
     <Panel
       title="All matches"
-      description={`Showing ${from}–${to} of ${result.total} matches, newest first. Remakes are listed but excluded from metrics.`}
+      description={`Showing ${from}–${to} of ${result.total} matches, ${ORDER_LABELS[parsed.data.sort][parsed.data.dir]}. Remakes are listed but excluded from metrics.`}
     >
       {result.items.length === 0 ? (
         <>
@@ -76,7 +99,13 @@ async function MatchHistory({ searchParams }: { searchParams: Promise<RawSearchP
         </>
       ) : (
         <div className="flex flex-col gap-4">
-          <MatchTable matches={result.items} />
+          <MatchTable
+            matches={result.items}
+            pathname={PATHNAME}
+            params={linkParams}
+            sort={parsed.data.sort}
+            dir={parsed.data.dir}
+          />
           <Pagination
             pathname={PATHNAME}
             params={linkParams}
