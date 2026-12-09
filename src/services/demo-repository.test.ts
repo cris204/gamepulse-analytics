@@ -67,15 +67,15 @@ describe("demo repository matches", () => {
   const repo = createDemoRepository();
 
   it("paginates with a stable newest-first order and a dataset-wide total", async () => {
-    const first = await repo.getMatches({ page: 1, pageSize: 20 });
-    const last = await repo.getMatches({ page: 3, pageSize: 20 });
+    const first = await repo.getMatches({ page: 1, pageSize: 20, sort: "date", dir: "desc" });
+    const last = await repo.getMatches({ page: 3, pageSize: 20, sort: "date", dir: "desc" });
     expect(first.total).toBe(48);
     expect(first.totalPages).toBe(3);
     expect(first.items).toHaveLength(20);
     expect(last.items).toHaveLength(8);
     const all = [
       ...first.items,
-      ...(await repo.getMatches({ page: 2, pageSize: 20 })).items,
+      ...(await repo.getMatches({ page: 2, pageSize: 20, sort: "date", dir: "desc" })).items,
       ...last.items,
     ];
     expect(new Set(all.map((m) => m.matchId)).size).toBe(48);
@@ -85,7 +85,7 @@ describe("demo repository matches", () => {
   });
 
   it("returns an empty page beyond the last one", async () => {
-    const page = await repo.getMatches({ page: 99, pageSize: 20 });
+    const page = await repo.getMatches({ page: 99, pageSize: 20, sort: "kda", dir: "asc" });
     expect(page.items).toEqual([]);
     expect(page.total).toBe(48);
   });
