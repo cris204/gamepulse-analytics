@@ -1,0 +1,24 @@
+{
+  "schemaVersion": "1.0.0",
+  "metricVersion": "1.0.0",
+  "mode": "demo",
+  "provenance": "synthetic",
+  "generator": "scripts/generate-demo-data.mjs",
+  "seed": 20261201,
+  "generatedAt": "2026-12-06T12:00:00.000Z",
+  "sourceMaxMatchAt": "2026-12-05T10:49:00.000Z",
+  "rangeStart": "2026-10-20T00:00:00.000Z",
+  "rangeEnd": "2026-12-06T00:00:00.000Z",
+  "files": [
+    {
+      "name": "player.json",
+      "rows": 1,
+      "sha256": "57204d6dbefbebeb6d793d6e12249327a0f558898a0cfb393ca5fa904615ae1f"
+    },
+    {
+      "name": "match-facts.json",
+      "rows": 48,
+      "sha256": "45f3f9361ebe0757b3f2f1d7bf31b03e74906df739fad777490b152d509f3f3f"
+    }
+  ]
+}

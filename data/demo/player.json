@@ -1,0 +1,17 @@
+{
+  "playerId": "demo-player-1",
+  "displayName": "Demo Summoner",
+  "tagLine": "DEMO",
+  "platform": "LA1",
+  "summonerLevel": 187,
+  "profileIconId": null,
+  "rank": {
+    "queueId": 420,
+    "tier": "GOLD",
+    "division": "II",
+    "leaguePoints": 47,
+    "wins": 61,
+    "losses": 55,
+    "observedAt": "2026-12-06T11:58:00.000Z"
+  }
+}
