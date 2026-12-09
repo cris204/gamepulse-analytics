@@ -18,7 +18,7 @@ export interface NavItem {
 
 export const NAV_ITEMS: NavItem[] = [
   { href: "/", label: "Overview", icon: LayoutDashboard, available: true },
-  { href: "/matches", label: "Matches", icon: ListOrdered, available: false },
+  { href: "/matches", label: "Matches", icon: ListOrdered, available: true },
   { href: "/champions", label: "Champions", icon: Swords, available: false },
   { href: "/performance", label: "Performance", icon: BarChart3, available: false },
   { href: "/activity", label: "Activity", icon: Activity, available: false },

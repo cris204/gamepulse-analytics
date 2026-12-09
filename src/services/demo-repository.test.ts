@@ -62,3 +62,31 @@ describe("demo repository overview", () => {
     expect(recentMatches[0].startedAt).toBe(meta.sourceMaxMatchAt);
   });
 });
+
+describe("demo repository matches", () => {
+  const repo = createDemoRepository();
+
+  it("paginates with a stable newest-first order and a dataset-wide total", async () => {
+    const first = await repo.getMatches({ page: 1, pageSize: 20 });
+    const last = await repo.getMatches({ page: 3, pageSize: 20 });
+    expect(first.total).toBe(48);
+    expect(first.totalPages).toBe(3);
+    expect(first.items).toHaveLength(20);
+    expect(last.items).toHaveLength(8);
+    const all = [
+      ...first.items,
+      ...(await repo.getMatches({ page: 2, pageSize: 20 })).items,
+      ...last.items,
+    ];
+    expect(new Set(all.map((m) => m.matchId)).size).toBe(48);
+    for (let i = 1; i < all.length; i += 1) {
+      expect(all[i - 1].startedAt >= all[i].startedAt).toBe(true);
+    }
+  });
+
+  it("returns an empty page beyond the last one", async () => {
+    const page = await repo.getMatches({ page: 99, pageSize: 20 });
+    expect(page.items).toEqual([]);
+    expect(page.total).toBe(48);
+  });
+});

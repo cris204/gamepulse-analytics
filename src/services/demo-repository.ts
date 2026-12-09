@@ -9,7 +9,8 @@ import {
 } from "@/lib/contracts/schemas";
 import { computeDailyActivity } from "@/lib/metrics/activity";
 import { computeOverview } from "@/lib/metrics/overview";
-import type { AnalyticsRepository, DatasetMeta, Overview } from "./analytics-repository";
+import type { MatchesQuery } from "@/lib/contracts/matches-query";
+import type { AnalyticsRepository, DatasetMeta, MatchPage, Overview } from "./analytics-repository";
 
 /** Newest first; match ID breaks ties so ordering is stable. */
 export function sortByRecency(facts: MatchFact[]): MatchFact[] {
@@ -53,6 +54,18 @@ export function createDemoRepository(): AnalyticsRepository {
         metrics: computeOverview(facts),
         recentMatches: sortByRecency(facts).slice(0, recentLimit),
         dailyActivity: computeDailyActivity(facts, manifest.rangeStart, manifest.rangeEnd),
+        meta,
+      };
+    },
+    async getMatches({ page, pageSize }: MatchesQuery): Promise<MatchPage> {
+      const sorted = sortByRecency(facts);
+      const start = (page - 1) * pageSize;
+      return {
+        items: sorted.slice(start, start + pageSize),
+        page,
+        pageSize,
+        total: sorted.length,
+        totalPages: Math.max(1, Math.ceil(sorted.length / pageSize)),
         meta,
       };
     },
