@@ -1,0 +1,20 @@
+# Build output and dependencies
+.next/
+out/
+build/
+coverage/
+node_modules/
+
+# Generated: npm owns this file's format
+package-lock.json
+
+# Fixture bytes are pinned by SHA-256 checksums in data/demo/manifest.json.
+# Reformatting them would break the contract test; regenerate with `npm run generate:demo`.
+data/demo/
+
+# Private/local files (not part of the public repo)
+data/local/
+PROJECT_SPEC.md
+AGENTS.md
+CLAUDE.md
+HANDOFF.md

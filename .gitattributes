@@ -1,2 +1,8 @@
-# Keep fixture bytes stable across platforms (manifest checksums).
-data/demo/*.json text eol=lf
+# Normalize text files to LF in the repository AND the working copy, on every OS.
+# Prettier enforces LF too, so Windows checkouts (core.autocrlf=true) stay consistent.
+* text=auto eol=lf
+
+# Binary files: never touch line endings.
+*.ico binary
+*.png binary
+*.jpg binary
