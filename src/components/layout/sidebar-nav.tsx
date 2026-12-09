@@ -40,10 +40,7 @@ export function SidebarNav({ onNavigate }: { onNavigate?: () => void }) {
                   : "text-muted hover:bg-panel-raised/60 hover:text-ink"
               }`}
             >
-              <Icon
-                className={`h-4 w-4 ${active ? "text-accent" : ""}`}
-                aria-hidden="true"
-              />
+              <Icon className={`h-4 w-4 ${active ? "text-accent" : ""}`} aria-hidden="true" />
               {label}
             </Link>
           </li>

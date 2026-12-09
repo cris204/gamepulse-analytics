@@ -28,7 +28,10 @@ function ResultTag({ match }: { match: MatchFact }) {
 
 export function RecentMatches({ matches }: { matches: MatchFact[] }) {
   return (
-    <Panel title="Recent matches" description="Newest first. Remakes are listed but excluded from metrics.">
+    <Panel
+      title="Recent matches"
+      description="Newest first. Remakes are listed but excluded from metrics."
+    >
       {matches.length === 0 ? (
         <EmptyState title="No matches" message="The dataset contains no matches yet." />
       ) : (

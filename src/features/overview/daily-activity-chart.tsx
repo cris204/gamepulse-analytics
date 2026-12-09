@@ -21,7 +21,11 @@ const shortDate = (date: string) =>
 
 export function DailyActivityChart({ data }: { data: DailyActivityBucket[] }) {
   return (
-    <div className="h-64 w-full" role="img" aria-label="Stacked bar chart of wins and losses per UTC day">
+    <div
+      className="h-64 w-full"
+      role="img"
+      aria-label="Stacked bar chart of wins and losses per UTC day"
+    >
       <ResponsiveContainer width="100%" height="100%">
         <BarChart data={data} margin={{ top: 4, right: 4, bottom: 0, left: -24 }}>
           <CartesianGrid stroke="var(--gp-border)" strokeDasharray="3 3" vertical={false} />
@@ -51,7 +55,13 @@ export function DailyActivityChart({ data }: { data: DailyActivityBucket[] }) {
             labelStyle={{ color: "var(--gp-text)" }}
           />
           <Legend wrapperStyle={{ fontSize: 12, color: "var(--gp-muted)" }} />
-          <Bar dataKey="wins" name="Wins" stackId="r" fill="var(--gp-win)" isAnimationActive={false} />
+          <Bar
+            dataKey="wins"
+            name="Wins"
+            stackId="r"
+            fill="var(--gp-win)"
+            isAnimationActive={false}
+          />
           <Bar
             dataKey="losses"
             name="Losses"

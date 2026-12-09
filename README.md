@@ -8,12 +8,12 @@ GamePulse Analytics is a video game analytics web platform by Cristian Muñoz. T
 
 ### Planned stack
 
-| Area | Technologies |
-| --- | --- |
-| Web | React, Next.js, TypeScript, Tailwind CSS |
-| Data | Python, SQL, PySpark |
-| Processing and storage | Databricks, Delta Lake |
-| Version control and deployment | GitHub, Vercel |
+| Area                           | Technologies                             |
+| ------------------------------ | ---------------------------------------- |
+| Web                            | React, Next.js, TypeScript, Tailwind CSS |
+| Data                           | Python, SQL, PySpark                     |
+| Processing and storage         | Databricks, Delta Lake                   |
+| Version control and deployment | GitHub, Vercel                           |
 
 ### Status
 
@@ -41,12 +41,12 @@ GamePulse Analytics es una plataforma web de analítica de videojuegos de Cristi
 
 ### Tecnologías previstas
 
-| Área | Tecnologías |
-| --- | --- |
-| Web | React, Next.js, TypeScript, Tailwind CSS |
-| Datos | Python, SQL, PySpark |
-| Procesamiento y almacenamiento | Databricks, Delta Lake |
-| Control de versiones y despliegue | GitHub, Vercel |
+| Área                              | Tecnologías                              |
+| --------------------------------- | ---------------------------------------- |
+| Web                               | React, Next.js, TypeScript, Tailwind CSS |
+| Datos                             | Python, SQL, PySpark                     |
+| Procesamiento y almacenamiento    | Databricks, Delta Lake                   |
+| Control de versiones y despliegue | GitHub, Vercel                           |
 
 ### Estado
 

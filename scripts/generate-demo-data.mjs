@@ -63,7 +63,7 @@ for (let i = 0; i < MATCH_COUNT; i += 1) {
   const [championId, championName] = isAram ? pick(ALL_CHAMPIONS) : pick(CHAMPIONS[role]);
   // Spread matches across the range, minutes precision, strictly ordered.
   const startMs =
-    rangeStartMs + Math.floor(((i + rand() * 0.8) / MATCH_COUNT) * span / 60000) * 60000;
+    rangeStartMs + Math.floor((((i + rand() * 0.8) / MATCH_COUNT) * span) / 60000) * 60000;
   let durationSec = isAram ? int(960, 1500) : int(1380, 2280);
   let win = rand() < 0.54;
   let isRemake = false;
@@ -73,8 +73,7 @@ for (let i = 0; i < MATCH_COUNT; i += 1) {
   let assists = int(1, isAram ? 30 : 16);
   const csRate = role === "UTILITY" ? 1.3 : role === "JUNGLE" ? 1.6 : isAram ? 2.6 : 6.4;
   let laneMinions = Math.round(minutes * csRate * (0.8 + rand() * 0.35));
-  let neutralMinions =
-    role === "JUNGLE" ? Math.round(minutes * 4.8) : isAram ? 0 : int(0, 12);
+  let neutralMinions = role === "JUNGLE" ? Math.round(minutes * 4.8) : isAram ? 0 : int(0, 12);
   let goldEarned = Math.round(minutes * (330 + rand() * 140));
   let damageToChampions = Math.round(minutes * (isAram ? 900 : 620) * (0.7 + rand() * 0.6));
   let teamKills = kills + assists + int(2, 14);

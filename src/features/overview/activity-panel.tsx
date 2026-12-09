@@ -40,11 +40,21 @@ export function ActivityPanel({
             <caption className="sr-only">Weekly activity (weeks start Monday, UTC)</caption>
             <thead className="text-muted">
               <tr>
-                <th scope="col" className="py-1 pr-4 font-medium">Week of</th>
-                <th scope="col" className="py-1 pr-4 font-medium">Matches</th>
-                <th scope="col" className="py-1 pr-4 font-medium">Wins</th>
-                <th scope="col" className="py-1 pr-4 font-medium">Losses</th>
-                <th scope="col" className="py-1 font-medium">Playtime</th>
+                <th scope="col" className="py-1 pr-4 font-medium">
+                  Week of
+                </th>
+                <th scope="col" className="py-1 pr-4 font-medium">
+                  Matches
+                </th>
+                <th scope="col" className="py-1 pr-4 font-medium">
+                  Wins
+                </th>
+                <th scope="col" className="py-1 pr-4 font-medium">
+                  Losses
+                </th>
+                <th scope="col" className="py-1 font-medium">
+                  Playtime
+                </th>
               </tr>
             </thead>
             <tbody>

@@ -38,18 +38,58 @@ export default async function OverviewPage() {
           </p>
         </div>
         <div className="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-6">
-          <StatCard label="Matches" value={String(m.matches)} detail={`${m.wins}W ${m.losses}L`} icon={Swords} definition="Distinct eligible matches. Remakes and unknown results are excluded." />
-          <StatCard label="Win rate" value={formatPercent(m.winRate)} detail={`${m.wins} of ${m.matches}`} icon={Trophy} definition="Wins divided by eligible matches, times 100." />
-          <StatCard label="KDA" value={formatKda(m.kda, m.totalDeaths)} detail={`${formatNumber(m.avgKills)} / ${formatNumber(m.avgDeaths)} / ${formatNumber(m.avgAssists)} avg`} icon={Crosshair} definition="(Total kills + total assists) / total deaths over the window." />
-          <StatCard label="CS / min" value={formatNumber(m.csPerMin)} detail={rateNote} icon={Percent} definition="Total lane + neutral minions divided by total valid minutes." />
-          <StatCard label="Gold / min" value={formatNumber(m.goldPerMin, 0)} detail="In-game currency" icon={Coins} definition="Total gold earned divided by total valid minutes. Virtual in-game currency." />
-          <StatCard label="Playtime" value={formatPlaytime(m.playtimeSec)} detail="Sum of match durations" icon={Clock} definition="Sum of valid match durations; not time logged in or in queue." />
+          <StatCard
+            label="Matches"
+            value={String(m.matches)}
+            detail={`${m.wins}W ${m.losses}L`}
+            icon={Swords}
+            definition="Distinct eligible matches. Remakes and unknown results are excluded."
+          />
+          <StatCard
+            label="Win rate"
+            value={formatPercent(m.winRate)}
+            detail={`${m.wins} of ${m.matches}`}
+            icon={Trophy}
+            definition="Wins divided by eligible matches, times 100."
+          />
+          <StatCard
+            label="KDA"
+            value={formatKda(m.kda, m.totalDeaths)}
+            detail={`${formatNumber(m.avgKills)} / ${formatNumber(m.avgDeaths)} / ${formatNumber(m.avgAssists)} avg`}
+            icon={Crosshair}
+            definition="(Total kills + total assists) / total deaths over the window."
+          />
+          <StatCard
+            label="CS / min"
+            value={formatNumber(m.csPerMin)}
+            detail={rateNote}
+            icon={Percent}
+            definition="Total lane + neutral minions divided by total valid minutes."
+          />
+          <StatCard
+            label="Gold / min"
+            value={formatNumber(m.goldPerMin, 0)}
+            detail="In-game currency"
+            icon={Coins}
+            definition="Total gold earned divided by total valid minutes. Virtual in-game currency."
+          />
+          <StatCard
+            label="Playtime"
+            value={formatPlaytime(m.playtimeSec)}
+            detail="Sum of match durations"
+            icon={Clock}
+            definition="Sum of valid match durations; not time logged in or in queue."
+          />
         </div>
       </section>
 
       <div className="grid gap-6 xl:grid-cols-5">
         <div className="min-w-0 xl:col-span-3">
-          <ActivityPanel daily={overview.dailyActivity} rangeStart={meta.rangeStart} rangeEnd={meta.rangeEnd} />
+          <ActivityPanel
+            daily={overview.dailyActivity}
+            rangeStart={meta.rangeStart}
+            rangeEnd={meta.rangeEnd}
+          />
         </div>
         <div className="min-w-0 xl:col-span-2">
           <RecentMatches matches={overview.recentMatches} />
@@ -57,9 +97,11 @@ export default async function OverviewPage() {
       </div>
 
       <footer className="border-t border-line pt-4 text-xs text-muted">
-        Source: {meta.provenance === "synthetic" ? "deterministic synthetic fixture" : "Riot API export"}{" "}
-        ({meta.totalMatchRows} match rows) · schema v{meta.schemaVersion} · metrics v{meta.metricVersion} ·
-        latest match {meta.sourceMaxMatchAt ? formatUtcDateTime(meta.sourceMaxMatchAt) : "—"} · generated{" "}
+        Source:{" "}
+        {meta.provenance === "synthetic" ? "deterministic synthetic fixture" : "Riot API export"} (
+        {meta.totalMatchRows} match rows) · schema v{meta.schemaVersion} · metrics v
+        {meta.metricVersion} · latest match{" "}
+        {meta.sourceMaxMatchAt ? formatUtcDateTime(meta.sourceMaxMatchAt) : "—"} · generated{" "}
         {formatUtcDateTime(meta.generatedAt)}. All times UTC.
       </footer>
     </div>

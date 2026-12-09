@@ -35,9 +35,7 @@ export function isEligible(fact: MatchFact): boolean {
   return !fact.isRemake && fact.win !== null;
 }
 
-export function hasValidDuration(
-  fact: MatchFact,
-): fact is MatchFact & { durationSec: number } {
+export function hasValidDuration(fact: MatchFact): fact is MatchFact & { durationSec: number } {
   return fact.durationSec !== null && fact.durationSec > 0;
 }
 
@@ -109,20 +107,19 @@ export function aggregateKillParticipation(facts: MatchFact[]): number | null {
   let teamKills = 0;
 
   for (const fact of facts) {
-
     if (!isEligible(fact)) {
       continue;
     }
 
-    if (fact.teamKills === null || fact.teamKills <= 0){
-       continue;
+    if (fact.teamKills === null || fact.teamKills <= 0) {
+      continue;
     }
     killsAndAssists += fact.kills + fact.assists;
     teamKills += fact.teamKills;
-  } 
+  }
 
   const fraction = ratio(killsAndAssists, teamKills);
-  return fraction === null ? null : fraction * 100
+  return fraction === null ? null : fraction * 100;
 }
 
 /** Per-match kill participation in percent; null when team kills unknown or zero. */
