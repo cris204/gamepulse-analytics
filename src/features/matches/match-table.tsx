@@ -1,21 +1,15 @@
 import type { MatchFact } from "@/lib/contracts/schemas";
 import { ResultTag } from "@/components/ui/result-tag";
-import { formatDuration, formatUtcDateTime } from "@/lib/format";
+import { formatDuration, formatUtcDateTime, kdaLabel } from "@/lib/format";
 import { queueLabel, roleLabel } from "@/lib/game/lol";
-import { kdaLabel, totalCs } from "@/lib/metrics/overview";
-
-/**
- * Match history table
- * Helpers that already exist (reuse them, don't recompute metrics here):
- * - @/lib/format: formatUtcDateTime, formatDuration, formatKda
- * - @/lib/game/lol: queueLabel, roleLabel
- * - @/lib/metrics/overview: kdaLabel, totalCs
- * - The Win/Loss/Remake badge is `ResultTag` inside src/features/overview/recent-matches.tsx;
- *   move it to src/components/ui/ so both pages can share it.
- */
+import { totalCs } from "@/lib/metrics/overview";
 
 const COLUMNS = ["Date", "Queue", "Champion", "Role", "Result", "K/D/A", "KDA", "CS", "Duration"];
 
+/**
+ * Match history: a table on desktop (md and up) and compact cards on mobile.
+ * Remakes are listed with a label; missing values render as "—".
+ */
 export function MatchTable({ matches }: { matches: MatchFact[] }) {
   return (
     <>

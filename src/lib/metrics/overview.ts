@@ -35,13 +35,6 @@ export function isEligible(fact: MatchFact): boolean {
   return !fact.isRemake && fact.win !== null;
 }
 
-export function kdaLabel(fact: MatchFact): string {
-  if (isEligible(fact) === false) return "—";
-  const kda = matchKda(fact);
-  if (kda === null) return "Perfect";
-  return kda.toFixed(2);
-}
-
 export function hasValidDuration(fact: MatchFact): fact is MatchFact & { durationSec: number } {
   return fact.durationSec !== null && fact.durationSec > 0;
 }

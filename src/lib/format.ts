@@ -1,3 +1,6 @@
+import type { MatchFact } from "@/lib/contracts/schemas";
+import { isEligible, matchKda } from "@/lib/metrics/overview";
+
 const EM_DASH = "—";
 
 export function formatNumber(value: number | null, digits = 1): string {
@@ -15,6 +18,13 @@ export function formatPercent(value: number | null, digits = 1): string {
 export function formatKda(value: number | null, deaths: number): string {
   if (value === null) return deaths === 0 ? "Perfect" : EM_DASH;
   return formatNumber(value, 2);
+}
+
+/** Per-match KDA for display: "—" for remakes/unknown results, "Perfect" for zero deaths. */
+export function kdaLabel(fact: MatchFact): string {
+  if (!isEligible(fact)) return EM_DASH;
+  const kda = matchKda(fact);
+  return formatKda(kda, fact.deaths);
 }
 
 export function formatDuration(seconds: number | null): string {
