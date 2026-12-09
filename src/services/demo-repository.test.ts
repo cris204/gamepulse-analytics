@@ -2,6 +2,7 @@ import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
+import type { MatchesQuery } from "@/lib/contracts/matches-query";
 import { manifestSchema, matchFactsSchema } from "@/lib/contracts/schemas";
 import { createDemoRepository } from "./demo-repository";
 
@@ -177,5 +178,68 @@ describe("demo repository sorting", () => {
       expect([ids[0], ids.at(-1)]).toEqual(["DEMO_0001", "DEMO_0048"]);
       expect(ids.indexOf("DEMO_0007")).toBe(6);
     });
+  });
+});
+
+describe("demo repository filters", () => {
+  const repo = createDemoRepository();
+  const all = (filters: Partial<MatchesQuery>) =>
+    repo.getMatches({ page: 1, pageSize: 100, sort: "date", dir: "desc", ...filters });
+
+  it("returns every match, remakes included, when no filter is set", async () => {
+    expect((await all({})).total).toBe(48);
+  });
+
+  it("filters by queue and reports the filtered total", async () => {
+    const result = await all({ queue: 420 });
+    expect(result.total).toBe(25);
+    expect(result.items.every((m) => m.queueId === 420)).toBe(true);
+  });
+
+  it("excludes the remake from result filters, so it is not counted as a loss", async () => {
+    // DEMO_0007 is a remake with win === false in the fixture.
+    const wins = await all({ result: "win" });
+    const losses = await all({ result: "loss" });
+    expect(wins.total).toBe(21);
+    expect(losses.total).toBe(26);
+    expect(losses.items.map((m) => m.matchId)).not.toContain("DEMO_0007");
+  });
+
+  it("filters by role; matches without a role only appear unfiltered", async () => {
+    const mid = await all({ role: "MIDDLE" });
+    expect(mid.total).toBe(16);
+    expect(mid.items.every((m) => m.role === "MIDDLE")).toBe(true);
+  });
+
+  it("combines filters with AND", async () => {
+    const result = await all({ queue: 420, result: "win", role: "MIDDLE" });
+    expect(result.total).toBe(4);
+  });
+
+  it("returns an empty page, not an error, for a combination without matches", async () => {
+    const result = await all({ queue: 450, role: "MIDDLE" }); // ARAM has no lane roles
+    expect(result.items).toEqual([]);
+    expect(result.total).toBe(0);
+    expect(result.totalPages).toBe(1);
+  });
+
+  it("paginates the filtered set, not the whole dataset", async () => {
+    const page3 = await repo.getMatches({
+      page: 3,
+      pageSize: 10,
+      sort: "date",
+      dir: "desc",
+      queue: 420,
+    });
+    expect(page3.totalPages).toBe(3);
+    expect(page3.items).toHaveLength(5);
+  });
+
+  it("keeps the requested order within the filtered set", async () => {
+    const ids = (await all({ queue: 420, sort: "kda", dir: "desc" })).items.map((m) => m.matchId);
+    const reference = (await all({ sort: "kda", dir: "desc" })).items
+      .filter((m) => m.queueId === 420)
+      .map((m) => m.matchId);
+    expect(ids).toEqual(reference);
   });
 });

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { matchesQuerySchema, nextSort, toggleDirection } from "./matches-query";
+import { matchesQuerySchema, nextSort, toLinkParams, toggleDirection } from "./matches-query";
 
 describe("matchesQuerySchema", () => {
   it("applies defaults for empty params", () => {
@@ -33,6 +33,20 @@ describe("matchesQuerySchema", () => {
     // (1) "asc" is valid; these are not.
     { dir: "up" },
     { dir: "DESC" },
+    // Filters: queue must be a numeric ID; "" must not become queue 0.
+    { queue: "" },
+    { queue: "-1" },
+    { queue: "abc" },
+    { queue: "4.5" },
+    { queue: " 420" },
+    { queue: "9999999" },
+    // Remakes are not a result filter; values are case-sensitive.
+    { result: "remake" },
+    { result: "WIN" },
+    // Roles use data values (UTILITY, not SUPPORT); UNKNOWN is not filterable.
+    { role: "mid" },
+    { role: "SUPPORT" },
+    { role: "UNKNOWN" },
   ])("rejects invalid params %o", (params) => {
     expect(matchesQuerySchema.safeParse(params).success).toBe(false);
   });
@@ -43,6 +57,51 @@ describe("matchesQuerySchema", () => {
       pageSize: 50,
       sort: "date",
       dir: "desc",
+    });
+  });
+});
+
+describe("matchesQuerySchema filters", () => {
+  it("leaves filters undefined when absent (no filter = all matches)", () => {
+    const query = matchesQuerySchema.parse({});
+    expect(query.queue).toBeUndefined();
+    expect(query.result).toBeUndefined();
+    expect(query.role).toBeUndefined();
+  });
+
+  it("parses queue as a number and accepts allowed result and role values", () => {
+    expect(matchesQuerySchema.parse({ queue: "420", result: "win", role: "MIDDLE" })).toMatchObject(
+      { queue: 420, result: "win", role: "MIDDLE" },
+    );
+  });
+
+  it("accepts queue 0 when it is explicit", () => {
+    expect(matchesQuerySchema.parse({ queue: "0" }).queue).toBe(0);
+  });
+});
+
+describe("toLinkParams", () => {
+  it("omits defaults and page", () => {
+    expect(toLinkParams(matchesQuerySchema.parse({ page: "3" }))).toEqual({});
+  });
+
+  it("serializes every non-default value as a string", () => {
+    const query = matchesQuerySchema.parse({
+      page: "2",
+      pageSize: "50",
+      sort: "kda",
+      dir: "asc",
+      queue: "440",
+      result: "loss",
+      role: "UTILITY",
+    });
+    expect(toLinkParams(query)).toEqual({
+      pageSize: "50",
+      sort: "kda",
+      dir: "asc",
+      queue: "440",
+      result: "loss",
+      role: "UTILITY",
     });
   });
 });

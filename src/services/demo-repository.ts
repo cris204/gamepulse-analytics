@@ -9,7 +9,7 @@ import {
 } from "@/lib/contracts/schemas";
 import { computeDailyActivity } from "@/lib/metrics/activity";
 import { computeOverview, isEligible, matchKda } from "@/lib/metrics/overview";
-import type { MatchesQuery, Sort, Dir } from "@/lib/contracts/matches-query";
+import type { Dir, MatchFilters, MatchesQuery, Sort } from "@/lib/contracts/matches-query";
 import type { AnalyticsRepository, DatasetMeta, MatchPage, Overview } from "./analytics-repository";
 
 /** Newest first; match ID breaks ties so ordering is stable. */
@@ -59,6 +59,20 @@ export function compareMatches(a: MatchFact, b: MatchFact, sort: Sort, dir: Dir)
   return compareRecency(a, b);
 }
 
+/**
+ * Whether a match passes every active filter (an undefined filter accepts everything).
+ * A result filter only matches eligible matches, so remakes never count as a loss.
+ */
+export function matchesFilters(match: MatchFact, filters: MatchFilters): boolean {
+  if (filters.queue !== undefined && match.queueId !== filters.queue) return false;
+  if (filters.role !== undefined && match.role !== filters.role) return false;
+  if (filters.result !== undefined) {
+    if (!isEligible(match)) return false;
+    if (match.win !== (filters.result === "win")) return false;
+  }
+  return true;
+}
+
 export function createDemoRepository(): AnalyticsRepository {
   // Validate once at module boundary; invalid fixtures fail loudly instead of rendering wrong numbers.
   const manifest = manifestSchema.parse(manifestJson);
@@ -95,8 +109,12 @@ export function createDemoRepository(): AnalyticsRepository {
         meta,
       };
     },
-    async getMatches({ page, pageSize, sort, dir }: MatchesQuery): Promise<MatchPage> {
-      const sorted = [...facts].sort((a, b) => compareMatches(a, b, sort, dir));
+    async getMatches(query: MatchesQuery): Promise<MatchPage> {
+      const { page, pageSize, sort, dir } = query;
+      // Filter, then sort, then paginate: total and totalPages describe the filtered set.
+      const sorted = facts
+        .filter((m) => matchesFilters(m, query))
+        .sort((a, b) => compareMatches(a, b, sort, dir));
 
       const start = (page - 1) * pageSize;
       return {

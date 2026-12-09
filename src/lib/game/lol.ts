@@ -9,6 +9,9 @@ const QUEUE_LABELS: Record<number, string> = {
   490: "Quickplay",
 };
 
+/** Known queues, in the order the queue filter offers them. Unknown IDs still work via the URL. */
+export const QUEUE_FILTER_OPTIONS = [420, 440, 400, 490, 450] as const;
+
 export function queueLabel(queueId: number): string {
   return QUEUE_LABELS[queueId] ?? `Queue ${queueId}`;
 }

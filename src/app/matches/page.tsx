@@ -4,15 +4,15 @@ import { Suspense } from "react";
 import { Pagination } from "@/components/ui/pagination";
 import { EmptyState, Panel } from "@/components/ui/panel";
 import { MatchTable } from "@/features/matches/match-table";
+import { clearFiltersHref, countActiveFilters } from "@/features/matches/filter-links";
+import { MatchFilters } from "@/features/matches/match-filters";
 import {
-  DEFAULT_DIR,
-  DEFAULT_PAGE_SIZE,
-  DEFAULT_SORT,
+  matchesQuerySchema,
+  toLinkParams,
   type Dir,
   type Sort,
-  matchesQuerySchema,
 } from "@/lib/contracts/matches-query";
-import { flattenParams, type RawSearchParams } from "@/lib/url";
+import { buildHref, flattenParams, type RawSearchParams } from "@/lib/url";
 import { getAnalyticsRepository } from "@/services";
 
 export const metadata: Metadata = { title: "Matches" };
@@ -44,77 +44,131 @@ async function MatchHistory({ searchParams }: { searchParams: Promise<RawSearchP
     return (
       <Panel title="All matches">
         <EmptyState
-          title="Invalid page parameters"
-          message="The page number or page size in the URL is not valid."
+          title="Invalid parameters"
+          message="A page, sort or filter value in the URL is not valid."
         />
         <p className="text-center text-sm">
           <Link href={PATHNAME} className="text-accent hover:underline">
-            Go to the first page
+            Reset to all matches
           </Link>
         </p>
       </Panel>
     );
   }
 
-  const result = await getAnalyticsRepository().getMatches(parsed.data);
+  const query = parsed.data;
+  const result = await getAnalyticsRepository().getMatches(query);
   // Links carry only validated, non-default params; unknown URL input is never echoed back.
-  const linkParams: Record<string, string> = {};
-  if (parsed.data.pageSize !== DEFAULT_PAGE_SIZE) {
-    linkParams.pageSize = String(parsed.data.pageSize);
-  }
-
-  if (parsed.data.sort !== DEFAULT_SORT) {
-    linkParams.sort = parsed.data.sort;
-  }
-
-  if (parsed.data.dir !== DEFAULT_DIR) {
-    linkParams.dir = parsed.data.dir;
-  }
+  const linkParams = toLinkParams(query);
+  const filtered = countActiveFilters(query) > 0;
 
   const from = result.items.length === 0 ? 0 : (result.page - 1) * result.pageSize + 1;
   const to = from === 0 ? 0 : from + result.items.length - 1;
+  // Filters apply to the whole dataset, so the description says how many matches passed them.
+  const filterNote = filtered
+    ? ` (filtered from ${result.meta.totalMatchRows}; filters apply to the whole dataset)`
+    : "";
+  const description =
+    result.total === 0
+      ? `0 matches${filterNote}.`
+      : `Showing ${from}–${to} of ${result.total} matches${filterNote}, ${ORDER_LABELS[query.sort][query.dir]}. Remakes are listed but excluded from metrics and result filters.`;
 
   return (
-    <Panel
-      title="All matches"
-      description={`Showing ${from}–${to} of ${result.total} matches, ${ORDER_LABELS[parsed.data.sort][parsed.data.dir]}. Remakes are listed but excluded from metrics.`}
-    >
-      {result.items.length === 0 ? (
-        <>
-          <EmptyState
-            title={result.total === 0 ? "No matches" : "Page out of range"}
-            message={
-              result.total === 0
-                ? "The dataset contains no matches yet."
-                : `There are only ${result.totalPages} pages.`
-            }
-          />
-          {result.total > 0 && (
-            <p className="text-center text-sm">
-              <Link href={PATHNAME} className="text-accent hover:underline">
-                Go to the first page
-              </Link>
-            </p>
-          )}
-        </>
-      ) : (
-        <div className="flex flex-col gap-4">
-          <MatchTable
-            matches={result.items}
-            pathname={PATHNAME}
-            params={linkParams}
-            sort={parsed.data.sort}
-            dir={parsed.data.dir}
-          />
-          <Pagination
-            pathname={PATHNAME}
-            params={linkParams}
-            page={result.page}
+    <Panel title="All matches" description={description}>
+      <div className="flex flex-col gap-4">
+        <MatchFilters pathname={PATHNAME} params={linkParams} filters={query} />
+        {query.role !== undefined && (
+          <p className="text-xs text-muted">
+            Role filters exclude matches without a lane role, such as ARAM.
+          </p>
+        )}
+        {result.items.length === 0 ? (
+          <MatchHistoryEmpty
+            filtered={filtered}
+            total={result.total}
             totalPages={result.totalPages}
+            clearHref={clearFiltersHref(PATHNAME, linkParams)}
+            firstPageHref={buildHref(PATHNAME, linkParams, {})}
           />
-        </div>
-      )}
+        ) : (
+          <>
+            <MatchTable
+              matches={result.items}
+              pathname={PATHNAME}
+              params={linkParams}
+              sort={query.sort}
+              dir={query.dir}
+            />
+            <Pagination
+              pathname={PATHNAME}
+              params={linkParams}
+              page={result.page}
+              totalPages={result.totalPages}
+            />
+          </>
+        )}
+      </div>
     </Panel>
+  );
+}
+
+/** Distinguishes an empty dataset, filters without results and a page past the end. */
+function MatchHistoryEmpty({
+  filtered,
+  total,
+  totalPages,
+  clearHref,
+  firstPageHref,
+}: {
+  filtered: boolean;
+  total: number;
+  totalPages: number;
+  clearHref: string;
+  firstPageHref: string;
+}) {
+  if (total > 0) {
+    return (
+      <EmptyLink
+        title="Page out of range"
+        message={`There are only ${totalPages} pages.`}
+        href={firstPageHref}
+        label="Go to the first page"
+      />
+    );
+  }
+  if (filtered) {
+    return (
+      <EmptyLink
+        title="No matches for these filters"
+        message="No match in the dataset meets every selected filter."
+        href={clearHref}
+        label="Clear filters"
+      />
+    );
+  }
+  return <EmptyState title="No matches" message="The dataset contains no matches yet." />;
+}
+
+function EmptyLink({
+  title,
+  message,
+  href,
+  label,
+}: {
+  title: string;
+  message: string;
+  href: string;
+  label: string;
+}) {
+  return (
+    <>
+      <EmptyState title={title} message={message} />
+      <p className="text-center text-sm">
+        <Link href={href} className="text-accent hover:underline">
+          {label}
+        </Link>
+      </p>
+    </>
   );
 }
 
