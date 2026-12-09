@@ -8,8 +8,8 @@ import {
   type MatchFact,
 } from "@/lib/contracts/schemas";
 import { computeDailyActivity } from "@/lib/metrics/activity";
-import { computeOverview } from "@/lib/metrics/overview";
-import type { MatchesQuery } from "@/lib/contracts/matches-query";
+import { computeOverview, isEligible, matchKda } from "@/lib/metrics/overview";
+import type { MatchesQuery, Sort, Dir } from "@/lib/contracts/matches-query";
 import type { AnalyticsRepository, DatasetMeta, MatchPage, Overview } from "./analytics-repository";
 
 /** Newest first; match ID breaks ties so ordering is stable. */
@@ -19,6 +19,44 @@ export function sortByRecency(facts: MatchFact[]): MatchFact[] {
       ? b.matchId.localeCompare(a.matchId)
       : b.startedAt.localeCompare(a.startedAt),
   );
+}
+
+/** Compares two numbers without subtraction, so Infinity vs Infinity is a tie (0), not NaN. */
+function compareNumbers(x: number, y: number): number {
+  return x < y ? -1 : x > y ? 1 : 0;
+}
+
+/** KDA used for sorting eligible matches: Perfect (zero deaths) ranks above every number. */
+function kdaSortValue(match: MatchFact): number {
+  return matchKda(match) ?? Infinity;
+}
+
+/** Newest first, then matchId: a total order that never depends on the sort direction. */
+function compareRecency(a: MatchFact, b: MatchFact): number {
+  return a.startedAt === b.startedAt
+    ? b.matchId.localeCompare(a.matchId)
+    : b.startedAt.localeCompare(a.startedAt);
+}
+
+/**
+ * Match history order:
+ * 1. (KDA only) eligible matches before ineligible ones, in both directions;
+ * 2. the sort value, in the requested direction;
+ * 3. tie-break: most recent first, then matchId.
+ */
+export function compareMatches(a: MatchFact, b: MatchFact, sort: Sort, dir: Dir): number {
+  if (sort === "kda") {
+    const groupDiff = (isEligible(a) ? 0 : 1) - (isEligible(b) ? 0 : 1);
+    if (groupDiff !== 0) return groupDiff;
+  }
+
+  const valueDiff =
+    sort === "date"
+      ? a.startedAt.localeCompare(b.startedAt)
+      : compareNumbers(kdaSortValue(a), kdaSortValue(b));
+  if (valueDiff !== 0) return dir === "asc" ? valueDiff : -valueDiff;
+
+  return compareRecency(a, b);
 }
 
 export function createDemoRepository(): AnalyticsRepository {
@@ -52,13 +90,14 @@ export function createDemoRepository(): AnalyticsRepository {
     async getOverview({ recentLimit = 8 } = {}): Promise<Overview> {
       return {
         metrics: computeOverview(facts),
-        recentMatches: sortByRecency(facts).slice(0, recentLimit),
+        recentMatches: [...facts].sort(compareRecency).slice(0, recentLimit),
         dailyActivity: computeDailyActivity(facts, manifest.rangeStart, manifest.rangeEnd),
         meta,
       };
     },
-    async getMatches({ page, pageSize }: MatchesQuery): Promise<MatchPage> {
-      const sorted = sortByRecency(facts);
+    async getMatches({ page, pageSize, sort, dir }: MatchesQuery): Promise<MatchPage> {
+      const sorted = [...facts].sort((a, b) => compareMatches(a, b, sort, dir));
+
       const start = (page - 1) * pageSize;
       return {
         items: sorted.slice(start, start + pageSize),

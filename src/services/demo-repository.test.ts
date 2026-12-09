@@ -90,3 +90,92 @@ describe("demo repository matches", () => {
     expect(page.total).toBe(48);
   });
 });
+
+describe("demo repository sorting", () => {
+  const repo = createDemoRepository();
+
+  // pageSize 100 returns the whole dataset (48) in one page, so the global order can be checked.
+  async function sortedIds(sort: "date" | "kda", dir: "asc" | "desc"): Promise<string[]> {
+    const result = await repo.getMatches({ page: 1, pageSize: 100, sort, dir });
+    return result.items.map((m) => m.matchId);
+  }
+
+  // Fixture facts used below (deterministic dataset):
+  // - Perfect (0 deaths): DEMO_0032 (Nov 19), DEMO_0014 (Nov 2)
+  // - Ineligible (remake): DEMO_0007
+  // - Highest numeric KDA: DEMO_0006 (24.00)
+  // - Lowest numeric KDA, tied at 0.625: DEMO_0045 (Dec 2), DEMO_0038 (Nov 25); next DEMO_0012
+  // - Tied at 8.00: DEMO_0047 (Dec 4), DEMO_0031 (Nov 18), DEMO_0015 (Nov 2)
+  const TIED_AT_8 = ["DEMO_0015", "DEMO_0031", "DEMO_0047"];
+
+  describe("by KDA, descending", () => {
+    it("puts Perfect first, most recent Perfect on top", async () => {
+      const ids = await sortedIds("kda", "desc");
+      expect(ids.slice(0, 2)).toEqual(["DEMO_0032", "DEMO_0014"]);
+    });
+
+    it("follows Perfect with the highest numeric KDA", async () => {
+      const ids = await sortedIds("kda", "desc");
+      expect(ids[2]).toBe("DEMO_0006");
+    });
+
+    it("always puts ineligible matches last", async () => {
+      const ids = await sortedIds("kda", "desc");
+      expect(ids.at(-1)).toBe("DEMO_0007");
+    });
+
+    it("breaks KDA ties by most recent first", async () => {
+      const ids = await sortedIds("kda", "desc");
+      expect(ids.filter((id) => TIED_AT_8.includes(id))).toEqual([
+        "DEMO_0047",
+        "DEMO_0031",
+        "DEMO_0015",
+      ]);
+    });
+
+    it("keeps every match exactly once", async () => {
+      const ids = await sortedIds("kda", "desc");
+      expect(ids).toHaveLength(48);
+      expect(new Set(ids).size).toBe(48);
+    });
+  });
+
+  describe("by KDA, ascending", () => {
+    it("starts with the lowest numeric KDA, tie broken by most recent first", async () => {
+      const ids = await sortedIds("kda", "asc");
+      expect(ids.slice(0, 3)).toEqual(["DEMO_0045", "DEMO_0038", "DEMO_0012"]);
+    });
+
+    it("puts Perfect after every numeric KDA, but before ineligible matches", async () => {
+      const ids = await sortedIds("kda", "asc");
+      expect(ids.slice(-3)).toEqual(["DEMO_0032", "DEMO_0014", "DEMO_0007"]);
+    });
+
+    it("keeps the tie-break (most recent first) independent of direction", async () => {
+      const ids = await sortedIds("kda", "asc");
+      expect(ids.filter((id) => TIED_AT_8.includes(id))).toEqual([
+        "DEMO_0047",
+        "DEMO_0031",
+        "DEMO_0015",
+      ]);
+    });
+
+    it("keeps every match exactly once", async () => {
+      const ids = await sortedIds("kda", "asc");
+      expect(new Set(ids).size).toBe(48);
+    });
+  });
+
+  describe("by date", () => {
+    it("descending is newest first (default order)", async () => {
+      const ids = await sortedIds("date", "desc");
+      expect([ids[0], ids.at(-1)]).toEqual(["DEMO_0048", "DEMO_0001"]);
+    });
+
+    it("ascending is oldest first, remakes keep their chronological place", async () => {
+      const ids = await sortedIds("date", "asc");
+      expect([ids[0], ids.at(-1)]).toEqual(["DEMO_0001", "DEMO_0048"]);
+      expect(ids.indexOf("DEMO_0007")).toBe(6);
+    });
+  });
+});
