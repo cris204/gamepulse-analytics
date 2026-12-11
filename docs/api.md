@@ -1,0 +1,81 @@
+# GamePulse API
+
+Read-only JSON endpoints served by Next.js Route Handlers. The public demo serves only
+deterministic synthetic data.
+
+## Conventions
+
+- Success: `{ "data": ..., "meta": { ... } }`.
+- Error: `{ "error": { "code": "...", "message": "...", "issues": [{ "param": "...", "message": "..." }] } }`.
+  Messages are generic and never echo request input.
+- Status codes: `200` OK, `400` invalid or unknown query parameter, `503` data source
+  unavailable, `500` unexpected error.
+- Repeated parameters use the first value (`?page=2&page=3` is page 2).
+- Caching: demo responses send `Cache-Control: public, max-age=300`; any non-demo data sends
+  `private, no-store`; errors send `no-store`.
+
+## GET /api/matches
+
+Paginated match history of the configured account, remakes included.
+
+| Param      | Values                                         | Default |
+| ---------- | ---------------------------------------------- | ------- |
+| `page`     | integer >= 1                                   | `1`     |
+| `pageSize` | integer 1–100                                  | `20`    |
+| `sort`     | `date`, `kda`                                  | `date`  |
+| `dir`      | `asc`, `desc`                                  | `desc`  |
+| `queue`    | numeric queue ID                               | all     |
+| `result`   | `win`, `loss` (both exclude remakes)           | all     |
+| `role`     | `TOP`, `JUNGLE`, `MIDDLE`, `BOTTOM`, `UTILITY` | all     |
+
+Sorting by `kda` places Perfect (zero deaths) above every numeric KDA and matches without a
+comparable result (remakes) last in both directions. Ties are broken by most recent first, then
+match ID, so pagination is stable. A page past the end returns `data: []` with the real `total`.
+
+`meta` contains `page`, `pageSize`, `total` (matches passing the filters in the whole dataset),
+`totalPages`, `query` (the validated query with defaults applied) and `dataset` (mode, provenance,
+schema/metric versions and freshness).
+
+Example: `GET /api/matches?queue=420&result=win&sort=kda&pageSize=5`
+
+```json
+{
+  "data": [
+    {
+      "matchId": "DEMO_0014",
+      "championName": "Thresh",
+      "kills": 5,
+      "deaths": 0,
+      "assists": 9,
+      "...": "..."
+    }
+  ],
+  "meta": {
+    "page": 1,
+    "pageSize": 5,
+    "total": 10,
+    "totalPages": 2,
+    "query": {
+      "page": 1,
+      "pageSize": 5,
+      "sort": "kda",
+      "dir": "desc",
+      "queue": 420,
+      "result": "win"
+    },
+    "dataset": { "mode": "demo", "provenance": "synthetic", "...": "..." }
+  }
+}
+```
+
+Example error: `GET /api/matches?page=0`
+
+```json
+{
+  "error": {
+    "code": "invalid_query",
+    "message": "One or more query parameters are invalid.",
+    "issues": [{ "param": "page", "message": "Too small: expected number to be >=1" }]
+  }
+}
+```
