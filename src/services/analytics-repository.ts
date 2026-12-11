@@ -34,6 +34,20 @@ export interface MatchPage {
   meta: DatasetMeta;
 }
 
+/** A champion the owner has played, offered as a match history filter option. */
+export interface ChampionOption {
+  championId: number;
+  championName: string;
+  /** Matches with this champion in the whole dataset, remakes included. */
+  matches: number;
+}
+
+/** Values the filters can offer, derived from the data rather than hard-coded. */
+export interface MatchFilterOptions {
+  /** Sorted by name. */
+  champions: ChampionOption[];
+}
+
 /**
  * Data-source boundary for the UI. Demo (fixtures) and private (Gold export / Postgres)
  * implementations must return identical contracts; metric logic lives in src/lib/metrics.
@@ -42,6 +56,7 @@ export interface AnalyticsRepository {
   getMeta(): Promise<DatasetMeta>;
   getPlayer(): Promise<Player>;
   getOverview(options?: { recentLimit?: number }): Promise<Overview>;
-  /** Newest first, stable order (startedAt desc, then matchId desc). Includes remakes. */
+  /** Filtered, sorted (stable, see compareMatches) and paginated history. Includes remakes. */
   getMatches(query: MatchesQuery): Promise<MatchPage>;
+  getFilterOptions(): Promise<MatchFilterOptions>;
 }

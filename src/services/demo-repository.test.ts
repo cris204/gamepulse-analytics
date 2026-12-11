@@ -243,3 +243,21 @@ describe("demo repository filters", () => {
     expect(ids).toEqual(reference);
   });
 });
+
+describe("demo repository filter options", () => {
+  it("lists each champion in the data once, sorted by name, with match counts", async () => {
+    const { champions } = await createDemoRepository().getFilterOptions();
+    expect(champions.map((c) => c.championName)).toEqual([
+      "Ahri",
+      "Ezreal",
+      "Garen",
+      "Jinx",
+      "Lee Sin",
+      "Lux",
+      "Thresh",
+    ]);
+    expect(champions[0]).toEqual({ championId: 103, championName: "Ahri", matches: 13 });
+    expect(new Set(champions.map((c) => c.championId)).size).toBe(champions.length);
+    expect(champions.reduce((sum, c) => sum + c.matches, 0)).toBe(48);
+  });
+});

@@ -10,7 +10,13 @@ import {
 import { computeDailyActivity } from "@/lib/metrics/activity";
 import { computeOverview, isEligible, matchKda } from "@/lib/metrics/overview";
 import type { Dir, MatchFilters, MatchesQuery, Sort } from "@/lib/contracts/matches-query";
-import type { AnalyticsRepository, DatasetMeta, MatchPage, Overview } from "./analytics-repository";
+import type {
+  AnalyticsRepository,
+  ChampionOption,
+  DatasetMeta,
+  MatchPage,
+  Overview,
+} from "./analytics-repository";
 
 /** Newest first; match ID breaks ties so ordering is stable. */
 export function sortByRecency(facts: MatchFact[]): MatchFact[] {
@@ -73,6 +79,22 @@ export function matchesFilters(match: MatchFact, filters: MatchFilters): boolean
   return true;
 }
 
+/** Distinct champions in the facts, with match counts, sorted by name. */
+export function championOptions(facts: MatchFact[]): ChampionOption[] {
+  const byId = new Map<number, ChampionOption>();
+  for (const fact of facts) {
+    const option = byId.get(fact.championId);
+    if (option) option.matches += 1;
+    else
+      byId.set(fact.championId, {
+        championId: fact.championId,
+        championName: fact.championName,
+        matches: 1,
+      });
+  }
+  return [...byId.values()].sort((a, b) => a.championName.localeCompare(b.championName, "en"));
+}
+
 export function createDemoRepository(): AnalyticsRepository {
   // Validate once at module boundary; invalid fixtures fail loudly instead of rendering wrong numbers.
   const manifest = manifestSchema.parse(manifestJson);
@@ -125,6 +147,9 @@ export function createDemoRepository(): AnalyticsRepository {
         totalPages: Math.max(1, Math.ceil(sorted.length / pageSize)),
         meta,
       };
+    },
+    async getFilterOptions() {
+      return { champions: championOptions(facts) };
     },
   };
 }
