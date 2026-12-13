@@ -1,7 +1,7 @@
 import type { MatchFact } from "@/lib/contracts/schemas";
 import { isEligible, matchKda } from "@/lib/metrics/overview";
 
-const EM_DASH = "—";
+export const EM_DASH = "—";
 
 export function formatNumber(value: number | null, digits = 1): string {
   if (value === null || !Number.isFinite(value)) return EM_DASH;

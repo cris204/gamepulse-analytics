@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { championsQuerySchema } from "./champions-query";
+import { championsLinkParams, championsQuerySchema } from "./champions-query";
 
 describe("championsQuerySchema", () => {
   it("means 'all matches' when no filter is given", () => {
@@ -22,5 +22,18 @@ describe("championsQuerySchema", () => {
 
   it("drops filters that do not apply to champions instead of using them", () => {
     expect(championsQuerySchema.parse({ result: "win", championId: "103" })).toEqual({});
+  });
+});
+
+describe("championsLinkParams", () => {
+  it("is empty without filters, so links stay clean", () => {
+    expect(championsLinkParams({})).toEqual({});
+  });
+
+  it("serializes active filters as strings", () => {
+    expect(championsLinkParams({ queue: 420, role: "UTILITY" })).toEqual({
+      queue: "420",
+      role: "UTILITY",
+    });
   });
 });

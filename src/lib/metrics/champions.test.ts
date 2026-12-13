@@ -2,7 +2,12 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { matchFactsSchema, type MatchFact } from "@/lib/contracts/schemas";
-import { MIN_CHAMPION_GAMES, computeChampionStats } from "./champions";
+import {
+  MIN_CHAMPION_GAMES,
+  computeChampionStats,
+  pickHighlights,
+  type ChampionStats,
+} from "./champions";
 import { computeOverview } from "./overview";
 
 const facts = matchFactsSchema.parse(
@@ -130,5 +135,69 @@ describe("computeChampionStats edge cases", () => {
     const input = [...facts];
     computeChampionStats(input);
     expect(input).toEqual(facts);
+  });
+});
+
+describe("pickHighlights", () => {
+  /** A champion row with chosen games, win rate and KDA (other metrics copied from Ahri). */
+  const template = byName("Ahri");
+  function row(name: string, games: number, winRate: number | null, kda: number | null) {
+    return {
+      championId: name.length * 1000 + games,
+      championName: name,
+      metrics: { ...template.metrics, matches: games, winRate, kda },
+      lowSample: games < MIN_CHAMPION_GAMES,
+    } satisfies ChampionStats;
+  }
+
+  it("picks the best win rate and KDA on the demo fixture, ignoring small samples", () => {
+    const { bestWinRate, bestKda } = pickHighlights(stats);
+    // Lee Sin has 75% but only 4 games, so Garen (54.5% in 11) is the best win rate.
+    expect(bestWinRate?.championName).toBe("Garen");
+    expect(bestKda?.championName).toBe("Ezreal"); // 6.57 in 6 games
+  });
+
+  it("recomputes with the filters: Solo/Duo only gives different winners", () => {
+    const soloDuo = computeChampionStats(facts.filter((f) => f.queueId === 420));
+    const { bestWinRate, bestKda } = pickHighlights(soloDuo);
+    expect(bestWinRate?.championName).toBe("Ahri"); // 4 of 6
+    expect(bestKda?.championName).toBe("Garen"); // 3.44 in 5 games
+  });
+
+  it("returns no highlight when no champion has enough games", () => {
+    expect(pickHighlights([])).toEqual({ bestWinRate: undefined, bestKda: undefined });
+    expect(pickHighlights([row("Few", 4, 100, 9)])).toEqual({
+      bestWinRate: undefined,
+      bestKda: undefined,
+    });
+  });
+
+  it("breaks ties by more games, then by name", () => {
+    const tiedGames = pickHighlights([row("Short", 5, 60, 3), row("Long", 10, 60, 3)]);
+    expect(tiedGames.bestWinRate?.championName).toBe("Long");
+    expect(tiedGames.bestKda?.championName).toBe("Long");
+
+    const tiedAll = pickHighlights([row("Zed", 6, 50, 2), row("Annie", 6, 50, 2)]);
+    expect(tiedAll.bestWinRate?.championName).toBe("Annie");
+    expect(tiedAll.bestKda?.championName).toBe("Annie");
+  });
+
+  it("treats a Perfect KDA (no deaths) as higher than any number", () => {
+    const { bestKda } = pickHighlights([row("Numeric", 8, 50, 12.5), row("Perfect", 5, 40, null)]);
+    expect(bestKda?.championName).toBe("Perfect");
+  });
+
+  it("breaks ties between two Perfect KDAs like any other tie, in any input order", () => {
+    const a = row("Annie", 6, 50, null);
+    const z = row("Zed", 6, 50, null);
+    expect(pickHighlights([a, z]).bestKda?.championName).toBe("Annie");
+    expect(pickHighlights([z, a]).bestKda?.championName).toBe("Annie");
+  });
+
+  it("does not depend on input order and does not mutate it", () => {
+    const input = [...stats].reverse();
+    const copy = [...input];
+    expect(pickHighlights(input)).toEqual(pickHighlights(stats));
+    expect(input).toEqual(copy);
   });
 });

@@ -43,18 +43,23 @@ const GROUPS: { key: FilterKey; label: string; options: Option[] }[] = [
   },
 ];
 
+/** Filter groups shown when a page does not choose its own. */
+const DEFAULT_GROUPS: FilterKey[] = ["queue", "result", "role"];
+
 interface Props {
   pathname: string;
   /** Current validated, non-default params; kept when a filter changes. */
   params: Record<string, string>;
   filters: Filters;
+  /** Which groups to show, e.g. ["queue", "role"] on the champions page. */
+  groups?: FilterKey[];
 }
 
 /** One row of filter links ("segmented control"). The active option is marked for assistive tech. */
-function FilterGroups({ pathname, params, filters }: Props) {
+function FilterGroups({ pathname, params, filters, groups = DEFAULT_GROUPS }: Props) {
   return (
     <div className="flex flex-col gap-3 md:flex-row md:flex-wrap md:gap-x-6">
-      {GROUPS.map((group) => (
+      {GROUPS.filter((group) => groups.includes(group.key)).map((group) => (
         <div key={group.key} role="group" aria-label={`${group.label} filter`}>
           <p className="mb-1 text-xs text-muted">{group.label}</p>
           <ul className="flex flex-wrap gap-1">
@@ -86,6 +91,7 @@ function FilterGroups({ pathname, params, filters }: Props) {
 /**
  * Queue, result and role filters as plain links: they work without client JavaScript and every
  * filtered view has a shareable URL. On mobile they live in a collapsible <details> drawer.
+ * Pages pick the groups that apply to them with `groups`.
  */
 export function MatchFilters(props: Props) {
   const active = countActiveFilters(props.filters);
