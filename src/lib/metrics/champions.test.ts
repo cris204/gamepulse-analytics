@@ -1,0 +1,134 @@
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
+import { describe, expect, it } from "vitest";
+import { matchFactsSchema, type MatchFact } from "@/lib/contracts/schemas";
+import { MIN_CHAMPION_GAMES, computeChampionStats } from "./champions";
+import { computeOverview } from "./overview";
+
+const facts = matchFactsSchema.parse(
+  JSON.parse(
+    readFileSync(join(__dirname, "..", "..", "..", "data", "demo", "match-facts.json"), "utf8"),
+  ),
+);
+
+const stats = computeChampionStats(facts);
+const byName = (name: string) => {
+  const found = stats.find((s) => s.championName === name);
+  if (!found) throw new Error(`No stats for ${name}`);
+  return found;
+};
+
+/** A valid fact built from a fixture row, with overrides; for edge cases the fixture lacks. */
+const base = facts[0];
+function fact(overrides: Partial<MatchFact>): MatchFact {
+  return { ...base, ...overrides };
+}
+
+describe("computeChampionStats on the demo fixture", () => {
+  it("returns one row per champion played", () => {
+    expect(stats).toHaveLength(7);
+    expect(new Set(stats.map((s) => s.championId)).size).toBe(7);
+  });
+
+  it("orders by eligible games (most first), breaking ties by name", () => {
+    // Ezreal and Thresh tie at 6; Lee Sin and Lux tie at 4.
+    expect(stats.map((s) => [s.championName, s.metrics.matches])).toEqual([
+      ["Ahri", 13],
+      ["Garen", 11],
+      ["Ezreal", 6],
+      ["Thresh", 6],
+      ["Lee Sin", 4],
+      ["Lux", 4],
+      ["Jinx", 3],
+    ]);
+  });
+
+  it("counts only eligible games; the remake is reported as excluded", () => {
+    const ezreal = byName("Ezreal");
+    expect(ezreal.metrics.matches).toBe(6);
+    expect(ezreal.metrics.excludedMatches).toBe(1);
+  });
+
+  it("computes metrics with the overview rules (ratio of sums)", () => {
+    const ahri = byName("Ahri");
+    expect(ahri.championId).toBe(103);
+    expect(ahri.metrics.wins).toBe(5);
+    expect(ahri.metrics.winRate).toBeCloseTo((5 / 13) * 100, 10);
+    // Same numbers as running the overview on Ahri's matches alone.
+    expect(ahri.metrics).toEqual(computeOverview(facts.filter((f) => f.championId === 103)));
+  });
+
+  it("flags champions below the minimum sample, whatever their results", () => {
+    expect(MIN_CHAMPION_GAMES).toBe(5);
+    const leeSin = byName("Lee Sin");
+    expect(leeSin.metrics.winRate).toBe(75); // looks great, but only 4 games
+    expect(leeSin.lowSample).toBe(true);
+    expect(byName("Thresh").lowSample).toBe(false);
+    expect(stats.filter((s) => s.lowSample).map((s) => s.championName)).toEqual([
+      "Lee Sin",
+      "Lux",
+      "Jinx",
+    ]);
+  });
+
+  it("is consistent with the overview: per-champion totals add up to the whole", () => {
+    const overview = computeOverview(facts);
+    const sum = (pick: (s: (typeof stats)[number]) => number) =>
+      stats.reduce((total, s) => total + pick(s), 0);
+    expect(sum((s) => s.metrics.matches)).toBe(overview.matches); // 47
+    expect(sum((s) => s.metrics.wins)).toBe(overview.wins);
+    expect(sum((s) => s.metrics.excludedMatches)).toBe(overview.excludedMatches);
+    expect(sum((s) => s.metrics.totalKills)).toBe(overview.totalKills);
+  });
+});
+
+describe("computeChampionStats edge cases", () => {
+  it("returns an empty list for no matches", () => {
+    expect(computeChampionStats([])).toEqual([]);
+  });
+
+  it("treats exactly the minimum as enough games", () => {
+    const five = Array.from({ length: MIN_CHAMPION_GAMES }, (_, i) =>
+      fact({ matchId: `T_FIVE_${i}`, championId: 1, championName: "Five" }),
+    );
+    const four = Array.from({ length: MIN_CHAMPION_GAMES - 1 }, (_, i) =>
+      fact({ matchId: `T_FOUR_${i}`, championId: 2, championName: "Four" }),
+    );
+    const result = computeChampionStats([...five, ...four]);
+    expect(result.map((s) => [s.championName, s.lowSample])).toEqual([
+      ["Five", false],
+      ["Four", true],
+    ]);
+  });
+
+  it("keeps a champion with only remakes, with zero games, null rates and last place", () => {
+    const result = computeChampionStats([
+      fact({
+        matchId: "T_PLAYED",
+        championId: 1,
+        championName: "Played",
+        isRemake: false,
+        win: true,
+      }),
+      fact({
+        matchId: "T_REMAKE",
+        championId: 2,
+        championName: "Remade",
+        isRemake: true,
+        win: false,
+      }),
+    ]);
+    expect(result.map((s) => s.championName)).toEqual(["Played", "Remade"]);
+    const remade = result[1];
+    expect(remade.metrics.matches).toBe(0);
+    expect(remade.metrics.excludedMatches).toBe(1);
+    expect(remade.metrics.winRate).toBeNull();
+    expect(remade.lowSample).toBe(true);
+  });
+
+  it("does not mutate its input", () => {
+    const input = [...facts];
+    computeChampionStats(input);
+    expect(input).toEqual(facts);
+  });
+});
