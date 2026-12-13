@@ -18,15 +18,16 @@ deterministic synthetic data.
 
 Paginated match history of the configured account, remakes included.
 
-| Param      | Values                                         | Default |
-| ---------- | ---------------------------------------------- | ------- |
-| `page`     | integer >= 1                                   | `1`     |
-| `pageSize` | integer 1–100                                  | `20`    |
-| `sort`     | `date`, `kda`                                  | `date`  |
-| `dir`      | `asc`, `desc`                                  | `desc`  |
-| `queue`    | numeric queue ID                               | all     |
-| `result`   | `win`, `loss` (both exclude remakes)           | all     |
-| `role`     | `TOP`, `JUNGLE`, `MIDDLE`, `BOTTOM`, `UTILITY` | all     |
+| Param        | Values                                         | Default |
+| ------------ | ---------------------------------------------- | ------- |
+| `page`       | integer >= 1                                   | `1`     |
+| `pageSize`   | integer 1–100                                  | `20`    |
+| `sort`       | `date`, `kda`                                  | `date`  |
+| `dir`        | `asc`, `desc`                                  | `desc`  |
+| `queue`      | numeric queue ID                               | all     |
+| `result`     | `win`, `loss` (both exclude remakes)           | all     |
+| `role`       | `TOP`, `JUNGLE`, `MIDDLE`, `BOTTOM`, `UTILITY` | all     |
+| `championId` | numeric champion ID                            | all     |
 
 Sorting by `kda` places Perfect (zero deaths) above every numeric KDA and matches without a
 comparable result (remakes) last in both directions. Ties are broken by most recent first, then
@@ -76,6 +77,58 @@ Example error: `GET /api/matches?page=0`
     "code": "invalid_query",
     "message": "One or more query parameters are invalid.",
     "issues": [{ "param": "page", "message": "Too small: expected number to be >=1" }]
+  }
+}
+```
+
+## GET /api/champions
+
+Per-champion stats over the matches that pass the filters. Same rules as the overview: remakes
+are excluded from games, win rate and KDA; rates are ratios of sums.
+
+| Param   | Values                                         | Default |
+| ------- | ---------------------------------------------- | ------- |
+| `queue` | numeric queue ID                               | all     |
+| `role`  | `TOP`, `JUNGLE`, `MIDDLE`, `BOTTOM`, `UTILITY` | all     |
+
+Any other parameter (including `result`, `championId` and `page`) is rejected with `400`.
+
+`data` is ordered by eligible games (most first), ties by name. Each item has `championId`,
+`championName`, `metrics` (games as `matches`, `wins`, `winRate` in percent, `kda` — `null` for a
+Perfect KDA or no games —, per-minute rates, totals) and `lowSample` (`true` below `meta.minGames`
+eligible games). `meta` contains `matchesInScope` (matches passing the filters, remakes included),
+`minGames`, `query` and `dataset`.
+
+Example: `GET /api/champions?queue=420&role=MIDDLE`
+
+```json
+{
+  "data": [
+    {
+      "championId": 103,
+      "championName": "Ahri",
+      "metrics": { "matches": 6, "wins": 4, "winRate": 66.66666666666666, "...": "..." },
+      "lowSample": false
+    },
+    { "championName": "Lux", "...": "..." }
+  ],
+  "meta": {
+    "matchesInScope": 9,
+    "minGames": 5,
+    "query": { "queue": 420, "role": "MIDDLE" },
+    "dataset": { "mode": "demo", "provenance": "synthetic", "...": "..." }
+  }
+}
+```
+
+Example error: `GET /api/champions?result=win`
+
+```json
+{
+  "error": {
+    "code": "invalid_query",
+    "message": "The query contains unknown parameters.",
+    "issues": [{ "param": "(unknown)", "message": "Allowed parameters: queue, role." }]
   }
 }
 ```

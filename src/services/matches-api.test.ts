@@ -3,7 +3,8 @@ import type { AnalyticsRepository } from "./analytics-repository";
 import type { ApiErrorBody, MatchesResponseBody } from "./api-types";
 import { createDemoRepository } from "./demo-repository";
 import { DataSourceUnavailableError } from "./errors";
-import { firstValues, handleMatchesRequest } from "./matches-api";
+import { firstValues } from "./api-handler";
+import { handleMatchesRequest } from "./matches-api";
 
 const demo = createDemoRepository();
 

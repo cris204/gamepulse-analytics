@@ -1,6 +1,8 @@
 import type { MatchFact } from "@/lib/contracts/schemas";
 import type { DatasetMeta } from "./analytics-repository";
+import type { ChampionsQuery } from "@/lib/contracts/champions-query";
 import type { MatchesQuery } from "@/lib/contracts/matches-query";
+import type { ChampionStats } from "@/lib/metrics/champions";
 
 /** Stable, documented error codes. Messages are generic and never echo request input. */
 export type ApiErrorCode = "invalid_query" | "data_source_unavailable" | "internal_error";
@@ -27,6 +29,20 @@ export interface MatchesResponseBody {
     totalPages: number;
     /** The validated query with defaults applied, so clients see exactly what was served. */
     query: MatchesQuery;
+    dataset: DatasetMeta;
+  };
+}
+
+/** Success envelope of GET /api/champions. */
+export interface ChampionsResponseBody {
+  /** Most eligible games first, ties by name. */
+  data: ChampionStats[];
+  meta: {
+    /** Matches that pass the filters, remakes included. */
+    matchesInScope: number;
+    /** Eligible games below which a champion is flagged `lowSample`. */
+    minGames: number;
+    query: ChampionsQuery;
     dataset: DatasetMeta;
   };
 }
