@@ -261,3 +261,17 @@ describe("demo repository filter options", () => {
     expect(champions.reduce((sum, c) => sum + c.matches, 0)).toBe(48);
   });
 });
+
+describe("demo Ahri matches", () => {
+  it("returns only Ahri matches when filtered by championId", async () => {
+    const { items } = await createDemoRepository().getMatches({
+      page: 1,
+      pageSize: 100,
+      sort: "date",
+      dir: "desc",
+      championId: 103, // Ahri
+    });
+    expect(items.every((m) => m.championId === 103)).toBe(true);
+    expect(items).toHaveLength(13);
+  });
+});

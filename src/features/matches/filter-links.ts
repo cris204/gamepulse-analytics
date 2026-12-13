@@ -3,7 +3,7 @@ import { buildHref } from "@/lib/url";
 
 export type FilterKey = keyof MatchFilters;
 
-const FILTER_KEYS: FilterKey[] = ["queue", "result", "role"];
+const FILTER_KEYS: FilterKey[] = ["queue", "result", "role", "championId"];
 
 /**
  * URL for one filter option: sets (or, with `undefined`, removes) a single filter,

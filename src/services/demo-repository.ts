@@ -76,6 +76,7 @@ export function matchesFilters(match: MatchFact, filters: MatchFilters): boolean
     if (!isEligible(match)) return false;
     if (match.win !== (filters.result === "win")) return false;
   }
+  if (filters.championId !== undefined && match.championId !== filters.championId) return false;
   return true;
 }
 

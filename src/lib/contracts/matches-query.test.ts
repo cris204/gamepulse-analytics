@@ -131,3 +131,16 @@ describe("nextSort (header click rule)", () => {
     expect(current).toEqual({ sort: "kda", dir: "desc" });
   });
 });
+
+describe("matchesQuerySchema with championId filter", () => {
+  it("accepts a valid championId", () => {
+    const query = matchesQuerySchema.parse({ championId: "103" });
+    expect(query.championId).toBe(103);
+  });
+  it("rejects invalid championId values", () => {
+    expect(matchesQuerySchema.safeParse({ championId: "0" }).success).toBe(false);
+    expect(matchesQuerySchema.safeParse({ championId: "-1" }).success).toBe(false);
+    expect(matchesQuerySchema.safeParse({ championId: "abc" }).success).toBe(false);
+    expect(matchesQuerySchema.safeParse({ championId: "1.5" }).success).toBe(false);
+  });
+});

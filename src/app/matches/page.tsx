@@ -4,6 +4,7 @@ import { Suspense } from "react";
 import { Pagination } from "@/components/ui/pagination";
 import { EmptyState, Panel } from "@/components/ui/panel";
 import { MatchTable } from "@/features/matches/match-table";
+import { ChampionFilter } from "@/features/matches/champion-filter";
 import { clearFiltersHref, countActiveFilters } from "@/features/matches/filter-links";
 import { MatchFilters } from "@/features/matches/match-filters";
 import {
@@ -56,8 +57,12 @@ async function MatchHistory({ searchParams }: { searchParams: Promise<RawSearchP
     );
   }
 
+  const repository = getAnalyticsRepository();
   const query = parsed.data;
-  const result = await getAnalyticsRepository().getMatches(query);
+  const [result, { champions }] = await Promise.all([
+    repository.getMatches(query),
+    repository.getFilterOptions(),
+  ]);
   // Links carry only validated, non-default params; unknown URL input is never echoed back.
   const linkParams = toLinkParams(query);
   const filtered = countActiveFilters(query) > 0;
@@ -77,6 +82,12 @@ async function MatchHistory({ searchParams }: { searchParams: Promise<RawSearchP
     <Panel title="All matches" description={description}>
       <div className="flex flex-col gap-4">
         <MatchFilters pathname={PATHNAME} params={linkParams} filters={query} />
+        <ChampionFilter
+          pathname={PATHNAME}
+          params={linkParams}
+          champions={champions}
+          selected={query.championId}
+        />
         {query.role !== undefined && (
           <p className="text-xs text-muted">
             Role filters exclude matches without a lane role, such as ARAM.

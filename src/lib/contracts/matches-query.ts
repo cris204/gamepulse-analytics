@@ -54,12 +54,13 @@ export const matchesQuerySchema = z.object({
   queue: queueParamSchema.optional(),
   result: resultSchema.optional(),
   role: roleFilterSchema.optional(),
+  championId: z.coerce.number().int().min(1).optional(),
 });
 
 export type MatchesQuery = z.infer<typeof matchesQuerySchema>;
 
 /** Filter fields of the query; all optional. */
-export type MatchFilters = Pick<MatchesQuery, "queue" | "result" | "role">;
+export type MatchFilters = Pick<MatchesQuery, "queue" | "result" | "role" | "championId">;
 
 /**
  * Serializes a validated query back into URL params, omitting `page` and every default value,
@@ -73,5 +74,6 @@ export function toLinkParams(query: MatchesQuery): Record<string, string> {
   if (query.queue !== undefined) params.queue = String(query.queue);
   if (query.result !== undefined) params.result = query.result;
   if (query.role !== undefined) params.role = query.role;
+  if (query.championId !== undefined) params.championId = String(query.championId);
   return params;
 }
