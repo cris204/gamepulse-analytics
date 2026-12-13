@@ -20,7 +20,7 @@ export type RoleFilter = z.infer<typeof roleFilterSchema>;
  * Queue ID from the URL: digits only. `z.coerce.number()` would turn "" into 0
  * (`Number("") === 0`), silently filtering by queue 0, so the string is checked first.
  */
-const queueParamSchema = z
+export const queueParamSchema = z
   .string()
   .regex(/^\d{1,6}$/, "Queue must be a numeric queue ID")
   .transform(Number);

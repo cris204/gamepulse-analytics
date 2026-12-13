@@ -4,6 +4,7 @@ import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import type { MatchesQuery } from "@/lib/contracts/matches-query";
 import { manifestSchema, matchFactsSchema } from "@/lib/contracts/schemas";
+import { computeChampionStats } from "@/lib/metrics/champions";
 import { createDemoRepository } from "./demo-repository";
 
 const demoDir = join(__dirname, "..", "..", "data", "demo");
@@ -273,5 +274,84 @@ describe("demo Ahri matches", () => {
     });
     expect(items.every((m) => m.championId === 103)).toBe(true);
     expect(items).toHaveLength(13);
+  });
+});
+
+describe("demo repository champions", () => {
+  const repo = createDemoRepository();
+  const allFacts = matchFactsSchema.parse(JSON.parse(read("match-facts.json")));
+  const names = (result: Awaited<ReturnType<typeof repo.getChampions>>) =>
+    result.champions.map((c) => [c.championName, c.metrics.matches]);
+
+  it("aggregates every match when no filter is set", async () => {
+    const result = await repo.getChampions({});
+    expect(result.matchesInScope).toBe(48);
+    expect(result.champions).toHaveLength(7);
+    expect(result.champions[0].championName).toBe("Ahri");
+    expect(result.meta.mode).toBe("demo");
+  });
+
+  it("filters by queue before aggregating", async () => {
+    const result = await repo.getChampions({ queue: 420 });
+    // 25 Solo/Duo matches, one of them the remake: 24 eligible games across champions.
+    expect(result.matchesInScope).toBe(25);
+    expect(names(result)).toEqual([
+      ["Ahri", 6],
+      ["Garen", 5],
+      ["Ezreal", 4],
+      ["Thresh", 4],
+      ["Lux", 3],
+      ["Jinx", 1],
+      ["Lee Sin", 1],
+    ]);
+    // The minimum sample applies to the filtered games: Garen has 11 overall but 5 here.
+    expect(result.champions.find((c) => c.championName === "Garen")?.lowSample).toBe(false);
+    expect(result.champions.find((c) => c.championName === "Ezreal")?.lowSample).toBe(true);
+  });
+
+  it("filters by role; ARAM games (no lane role) drop out", async () => {
+    const result = await repo.getChampions({ role: "MIDDLE" });
+    expect(names(result)).toEqual([
+      ["Ahri", 12], // 13 overall: one was ARAM
+      ["Lux", 4],
+    ]);
+  });
+
+  it("returns no champions, not an error, when nothing matches", async () => {
+    const result = await repo.getChampions({ queue: 450, role: "MIDDLE" });
+    expect(result.champions).toEqual([]);
+    expect(result.matchesInScope).toBe(0);
+  });
+
+  it("agrees with the match history: same matches, same numbers", async () => {
+    const query = { queue: 420, role: "MIDDLE" } as const; // 9 matches, 2 champions
+    const [champions, history] = await Promise.all([
+      repo.getChampions(query),
+      repo.getMatches({ page: 1, pageSize: 100, sort: "date", dir: "desc", ...query }),
+    ]);
+    expect(champions.matchesInScope).toBe(history.total);
+    expect(champions.champions).toEqual(
+      computeChampionStats(allFacts.filter((m) => m.queueId === 420 && m.role === "MIDDLE")),
+    );
+
+    // The history returns the same matches in another order (date desc). Counts must match
+    // exactly; per-minute rates only up to floating point, because sums in a different order
+    // can differ in the last digits (e.g. 6.40501545860529 vs 6.405015458605289).
+    const fromHistory = computeChampionStats(history.items);
+    expect(fromHistory.map((c) => c.championId)).toEqual(
+      champions.champions.map((c) => c.championId),
+    );
+    champions.champions.forEach(({ metrics }, i) => {
+      const other = fromHistory[i].metrics;
+      expect([metrics.matches, metrics.wins, metrics.excludedMatches, metrics.totalKills]).toEqual([
+        other.matches,
+        other.wins,
+        other.excludedMatches,
+        other.totalKills,
+      ]);
+      expect(metrics.csPerMin).toBeCloseTo(other.csPerMin ?? NaN, 9);
+      expect(metrics.goldPerMin).toBeCloseTo(other.goldPerMin ?? NaN, 9);
+      expect(metrics.damagePerMin).toBeCloseTo(other.damagePerMin ?? NaN, 9);
+    });
   });
 });

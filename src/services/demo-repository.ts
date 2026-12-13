@@ -7,12 +7,15 @@ import {
   playerSchema,
   type MatchFact,
 } from "@/lib/contracts/schemas";
+import type { ChampionsQuery } from "@/lib/contracts/champions-query";
 import { computeDailyActivity } from "@/lib/metrics/activity";
+import { computeChampionStats } from "@/lib/metrics/champions";
 import { computeOverview, isEligible, matchKda } from "@/lib/metrics/overview";
 import type { Dir, MatchFilters, MatchesQuery, Sort } from "@/lib/contracts/matches-query";
 import type {
   AnalyticsRepository,
   ChampionOption,
+  ChampionsResult,
   DatasetMeta,
   MatchPage,
   Overview,
@@ -151,6 +154,15 @@ export function createDemoRepository(): AnalyticsRepository {
     },
     async getFilterOptions() {
       return { champions: championOptions(facts) };
+    },
+    async getChampions(query: ChampionsQuery): Promise<ChampionsResult> {
+      // Same filter rule as the match history, so both pages agree on which matches count.
+      const inScope = facts.filter((m) => matchesFilters(m, query));
+      return {
+        champions: computeChampionStats(inScope),
+        matchesInScope: inScope.length,
+        meta,
+      };
     },
   };
 }
