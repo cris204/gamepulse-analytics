@@ -28,10 +28,17 @@ Paginated match history of the configured account, remakes included.
 | `result`     | `win`, `loss` (both exclude remakes)           | all     |
 | `role`       | `TOP`, `JUNGLE`, `MIDDLE`, `BOTTOM`, `UTILITY` | all     |
 | `championId` | numeric champion ID                            | all     |
+| `from`       | `YYYY-MM-DD`, first day included (UTC)         | none    |
+| `to`         | `YYYY-MM-DD`, last day included (UTC)          | none    |
 
 Sorting by `kda` places Perfect (zero deaths) above every numeric KDA and matches without a
 comparable result (remakes) last in both directions. Ties are broken by most recent first, then
 match ID, so pagination is stable. A page past the end returns `data: []` with the real `total`.
+
+`from` and `to` are calendar days in UTC, matched against the match start time; both ends are
+inclusive (`?from=2026-12-01&to=2026-12-01` is that single day) and either may be omitted. Only
+the exact `YYYY-MM-DD` form of a real date is accepted, and `from` after `to` is a `400` reported
+on `to`; an inverted range is never swapped silently.
 
 `meta` contains `page`, `pageSize`, `total` (matches passing the filters in the whole dataset),
 `totalPages`, `query` (the validated query with defaults applied) and `dataset` (mode, provenance,
