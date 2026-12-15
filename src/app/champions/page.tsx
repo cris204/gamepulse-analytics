@@ -11,6 +11,7 @@ import { formatKda, formatPercent } from "@/lib/format";
 import { MIN_CHAMPION_GAMES, pickHighlights, type ChampionStats } from "@/lib/metrics/champions";
 import { flattenParams, type RawSearchParams } from "@/lib/url";
 import { getAnalyticsRepository } from "@/services";
+import { DetailColumnsToggle } from "@/features/champions/detail-columns-toggle";
 
 export const metadata: Metadata = { title: "Champions" };
 
@@ -97,7 +98,9 @@ async function ChampionStatsPanel({ searchParams }: { searchParams: Promise<RawS
               clearHref={clearFiltersHref(PATHNAME, linkParams)}
             />
           ) : (
-            <ChampionTable champions={result.champions} params={linkParams} />
+            <DetailColumnsToggle>
+              <ChampionTable champions={result.champions} params={linkParams} />
+            </DetailColumnsToggle>
           )}
         </div>
       </Panel>

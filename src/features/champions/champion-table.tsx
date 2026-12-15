@@ -85,7 +85,7 @@ export function ChampionTable({ champions, params }: Props) {
                 <th
                   key={col}
                   scope="col"
-                  className={`px-2 py-2 font-medium ${i > 0 ? "text-right" : ""}`}
+                  className={`px-2 py-2 font-medium ${i > 0 ? "text-right" : ""} ${i > 3 ? "group-data-[details=hidden]:hidden" : ""}`}
                 >
                   {col}
                 </th>
@@ -101,9 +101,15 @@ export function ChampionTable({ champions, params }: Props) {
                 <td className="px-2 py-2 text-right">{c.metrics.matches}</td>
                 <td className="px-2 py-2 text-right">{formatPercent(c.metrics.winRate)}</td>
                 <td className="px-2 py-2 text-right">{championKda(c)}</td>
-                <td className="px-2 py-2 text-right">{formatNumber(c.metrics.csPerMin)}</td>
-                <td className="px-2 py-2 text-right">{formatNumber(c.metrics.goldPerMin, 0)}</td>
-                <td className="px-2 py-2 text-right">{formatNumber(c.metrics.damagePerMin, 0)}</td>
+                <td className="px-2 py-2 text-right group-data-[details=hidden]:hidden">
+                  {formatNumber(c.metrics.csPerMin)}
+                </td>
+                <td className="px-2 py-2 text-right group-data-[details=hidden]:hidden">
+                  {formatNumber(c.metrics.goldPerMin, 0)}
+                </td>
+                <td className="px-2 py-2 text-right group-data-[details=hidden]:hidden">
+                  {formatNumber(c.metrics.damagePerMin, 0)}
+                </td>
               </tr>
             ))}
           </tbody>
