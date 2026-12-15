@@ -40,3 +40,21 @@ describe("countActiveFilters", () => {
     expect(countActiveFilters({ queue: 0, role: "TOP" })).toBe(2);
   });
 });
+
+describe("date range in filter links", () => {
+  it("clears from and to together with the other filters", () => {
+    expect(
+      clearFiltersHref("/matches", {
+        from: "2026-12-01",
+        to: "2026-12-05",
+        queue: "420",
+        sort: "kda",
+      }),
+    ).toBe("/matches?sort=kda");
+  });
+
+  it("counts each side of the range as an active filter", () => {
+    expect(countActiveFilters({ from: "2026-12-01" })).toBe(1);
+    expect(countActiveFilters({ from: "2026-12-01", to: "2026-12-05", queue: 420 })).toBe(3);
+  });
+});

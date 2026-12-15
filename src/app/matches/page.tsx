@@ -5,6 +5,7 @@ import { Pagination } from "@/components/ui/pagination";
 import { EmptyState, Panel } from "@/components/ui/panel";
 import { MatchTable } from "@/features/matches/match-table";
 import { ChampionFilter } from "@/features/matches/champion-filter";
+import { DateRangeFilter } from "@/features/matches/date-range-filter";
 import { clearFiltersHref, countActiveFilters } from "@/features/matches/filter-links";
 import { MatchFilters } from "@/features/matches/match-filters";
 import {
@@ -88,6 +89,7 @@ async function MatchHistory({ searchParams }: { searchParams: Promise<RawSearchP
           champions={champions}
           selected={query.championId}
         />
+        <DateRangeFilter pathname={PATHNAME} params={linkParams} from={query.from} to={query.to} />
         {query.role !== undefined && (
           <p className="text-xs text-muted">
             Role filters exclude matches without a lane role, such as ARAM.
