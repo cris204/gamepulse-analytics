@@ -44,23 +44,34 @@ export function nextSort(
  * Sorting and filters are limited to allowlists. A missing filter means "all".
  * - result: "win" or "loss"; either one excludes remakes (they have no comparable result).
  * - role: the five lane roles; matches without a role (e.g. ARAM) only appear unfiltered.
- * Champion and date range filters are added in a later P2 slice.
+ * - championId: positive integer.
+ * - from / to: inclusive calendar days in UTC (YYYY-MM-DD); from must not be after to.
  */
-export const matchesQuerySchema = z.object({
-  page: z.coerce.number().int().min(1).default(1),
-  pageSize: z.coerce.number().int().min(1).max(MAX_PAGE_SIZE).default(DEFAULT_PAGE_SIZE),
-  sort: sortSchema.default(DEFAULT_SORT),
-  dir: dirSchema.default(DEFAULT_DIR),
-  queue: queueParamSchema.optional(),
-  result: resultSchema.optional(),
-  role: roleFilterSchema.optional(),
-  championId: z.coerce.number().int().min(1).optional(),
-});
+export const matchesQuerySchema = z
+  .object({
+    page: z.coerce.number().int().min(1).default(1),
+    pageSize: z.coerce.number().int().min(1).max(MAX_PAGE_SIZE).default(DEFAULT_PAGE_SIZE),
+    sort: sortSchema.default(DEFAULT_SORT),
+    dir: dirSchema.default(DEFAULT_DIR),
+    queue: queueParamSchema.optional(),
+    result: resultSchema.optional(),
+    role: roleFilterSchema.optional(),
+    championId: z.coerce.number().int().min(1).optional(),
+    from: z.iso.date().optional(),
+    to: z.iso.date().optional(),
+  })
+  .refine((data) => !data.from || !data.to || data.from <= data.to, {
+    message: "from must be on or before to",
+    path: ["to"],
+  });
 
 export type MatchesQuery = z.infer<typeof matchesQuerySchema>;
 
 /** Filter fields of the query; all optional. */
-export type MatchFilters = Pick<MatchesQuery, "queue" | "result" | "role" | "championId">;
+export type MatchFilters = Pick<
+  MatchesQuery,
+  "queue" | "result" | "role" | "championId" | "from" | "to"
+>;
 
 /**
  * Serializes a validated query back into URL params, omitting `page` and every default value,
@@ -75,5 +86,7 @@ export function toLinkParams(query: MatchesQuery): Record<string, string> {
   if (query.result !== undefined) params.result = query.result;
   if (query.role !== undefined) params.role = query.role;
   if (query.championId !== undefined) params.championId = String(query.championId);
+  if (query.from !== undefined) params.from = query.from;
+  if (query.to !== undefined) params.to = query.to;
   return params;
 }

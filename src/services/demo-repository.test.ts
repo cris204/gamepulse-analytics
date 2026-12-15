@@ -5,7 +5,7 @@ import { describe, expect, it } from "vitest";
 import type { MatchesQuery } from "@/lib/contracts/matches-query";
 import { manifestSchema, matchFactsSchema } from "@/lib/contracts/schemas";
 import { computeChampionStats } from "@/lib/metrics/champions";
-import { createDemoRepository } from "./demo-repository";
+import { createDemoRepository, matchesFilters } from "./demo-repository";
 
 const demoDir = join(__dirname, "..", "..", "data", "demo");
 const read = (name: string) => readFileSync(join(demoDir, name), "utf8");
@@ -352,6 +352,55 @@ describe("demo repository champions", () => {
       expect(metrics.csPerMin).toBeCloseTo(other.csPerMin ?? NaN, 9);
       expect(metrics.goldPerMin).toBeCloseTo(other.goldPerMin ?? NaN, 9);
       expect(metrics.damagePerMin).toBeCloseTo(other.damagePerMin ?? NaN, 9);
+    });
+  });
+});
+
+describe("demo repository date range filter", () => {
+  const repo = createDemoRepository();
+  const all = (filters: Partial<MatchesQuery>) =>
+    repo.getMatches({ page: 1, pageSize: 100, sort: "date", dir: "desc", ...filters });
+  const ids = async (filters: Partial<MatchesQuery>) =>
+    (await all(filters)).items.map((m) => m.matchId);
+
+  it("includes both boundary days (inclusive UTC calendar days)", async () => {
+    // DEMO_0044 starts 2026-12-01T16:49Z, DEMO_0048 starts 2026-12-05T10:49Z.
+    expect(await ids({ from: "2026-12-01", to: "2026-12-05" })).toEqual([
+      "DEMO_0048",
+      "DEMO_0047",
+      "DEMO_0046",
+      "DEMO_0045",
+      "DEMO_0044",
+    ]);
+  });
+
+  it("supports open-ended ranges", async () => {
+    expect((await all({ from: "2026-12-01" })).total).toBe(5);
+    expect((await all({ to: "2026-11-30" })).total).toBe(43);
+  });
+
+  it("selects a single day when from equals to", async () => {
+    expect(await ids({ from: "2026-12-03", to: "2026-12-03" })).toEqual(["DEMO_0046"]);
+  });
+
+  it("combines the range with other filters", async () => {
+    const result = await all({ from: "2026-12-01", queue: 450 });
+    expect(result.items.every((m) => m.queueId === 450 && m.startedAt >= "2026-12-01")).toBe(true);
+    expect(result.total).toBeLessThanOrEqual(5);
+  });
+
+  describe("day boundaries", () => {
+    const [base] = matchFactsSchema.parse(JSON.parse(read("match-facts.json")));
+    const at = (startedAt: string) => ({ ...base, startedAt });
+
+    it("keeps the first and last millisecond of the range", () => {
+      expect(matchesFilters(at("2026-12-01T00:00:00.000Z"), { from: "2026-12-01" })).toBe(true);
+      expect(matchesFilters(at("2026-12-05T23:59:59.999Z"), { to: "2026-12-05" })).toBe(true);
+    });
+
+    it("drops the millisecond before from and after the end of to", () => {
+      expect(matchesFilters(at("2026-11-30T23:59:59.999Z"), { from: "2026-12-01" })).toBe(false);
+      expect(matchesFilters(at("2026-12-06T00:00:00.000Z"), { to: "2026-12-05" })).toBe(false);
     });
   });
 });

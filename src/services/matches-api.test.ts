@@ -127,3 +127,28 @@ describe("GET /api/matches: errors", () => {
     expect(log).toHaveBeenCalledOnce();
   });
 });
+
+describe("GET /api/matches: date range", () => {
+  it("filters by inclusive from/to days and echoes them in meta.query", async () => {
+    const response = await get("?from=2026-12-01&to=2026-12-05");
+    expect(response.status).toBe(200);
+    const body = (await response.json()) as MatchesResponseBody;
+    expect(body.meta.total).toBe(5);
+    expect(body.meta.query).toMatchObject({ from: "2026-12-01", to: "2026-12-05" });
+  });
+
+  it.each(["?from=2026-12-05&to=2026-12-01", "?from=2026-02-30", "?to=12%2F01%2F2026"])(
+    "rejects %s with 400 invalid_query",
+    async (query) => {
+      const response = await get(query);
+      expect(response.status).toBe(400);
+      const body = (await response.json()) as ApiErrorBody;
+      expect(body.error.code).toBe("invalid_query");
+    },
+  );
+
+  it("reports an inverted range on the to param", async () => {
+    const body = (await (await get("?from=2026-12-05&to=2026-12-01")).json()) as ApiErrorBody;
+    expect(body.error.issues?.map((i) => i.param)).toEqual(["to"]);
+  });
+});

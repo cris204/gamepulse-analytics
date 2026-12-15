@@ -144,3 +144,43 @@ describe("matchesQuerySchema with championId filter", () => {
     expect(matchesQuerySchema.safeParse({ championId: "1.5" }).success).toBe(false);
   });
 });
+
+describe("matchesQuerySchema with date range filter", () => {
+  it("keeps from and to as YYYY-MM-DD strings", () => {
+    const query = matchesQuerySchema.parse({ from: "2026-12-01", to: "2026-12-05" });
+    expect(query.from).toBe("2026-12-01");
+    expect(query.to).toBe("2026-12-05");
+  });
+
+  it("accepts an open-ended range and a single-day range", () => {
+    expect(matchesQuerySchema.safeParse({ from: "2026-12-01" }).success).toBe(true);
+    expect(matchesQuerySchema.safeParse({ to: "2026-12-05" }).success).toBe(true);
+    expect(matchesQuerySchema.safeParse({ from: "2026-12-01", to: "2026-12-01" }).success).toBe(
+      true,
+    );
+  });
+
+  it.each([
+    "1", // new Date("1") would be 2001-01-01
+    "12/01/2026",
+    "Dec 1 2026",
+    "2026-12-1",
+    "2026-02-30", // does not exist; must not roll over to March
+    "2026-12-01T00:00:00Z", // a datetime, not a calendar day
+    "",
+  ])("rejects %j as a date", (value) => {
+    expect(matchesQuerySchema.safeParse({ from: value }).success).toBe(false);
+    expect(matchesQuerySchema.safeParse({ to: value }).success).toBe(false);
+  });
+
+  it("rejects from after to, reporting the issue on to", () => {
+    const parsed = matchesQuerySchema.safeParse({ from: "2026-12-05", to: "2026-12-01" });
+    expect(parsed.success).toBe(false);
+    expect(parsed.error?.issues.map((i) => i.path)).toEqual([["to"]]);
+  });
+
+  it("serializes the range back into link params unchanged", () => {
+    const query = matchesQuerySchema.parse({ from: "2026-12-01", to: "2026-12-05", page: "2" });
+    expect(toLinkParams(query)).toEqual({ from: "2026-12-01", to: "2026-12-05" });
+  });
+});
