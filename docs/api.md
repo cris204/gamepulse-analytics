@@ -8,8 +8,8 @@ deterministic synthetic data.
 - Success: `{ "data": ..., "meta": { ... } }`.
 - Error: `{ "error": { "code": "...", "message": "...", "issues": [{ "param": "...", "message": "..." }] } }`.
   Messages are generic and never echo request input.
-- Status codes: `200` OK, `400` invalid or unknown query parameter, `503` data source
-  unavailable, `500` unexpected error.
+- Status codes: `200` OK, `400` invalid or unknown query parameter, `404` entity not found,
+  `503` data source unavailable, `500` unexpected error.
 - Repeated parameters use the first value (`?page=2&page=3` is page 2).
 - Caching: demo responses send `Cache-Control: public, max-age=300`; any non-demo data sends
   `private, no-store`; errors send `no-store`.
@@ -85,6 +85,36 @@ Example error: `GET /api/matches?page=0`
     "message": "One or more query parameters are invalid.",
     "issues": [{ "param": "page", "message": "Too small: expected number to be >=1" }]
   }
+}
+```
+
+## GET /api/matches/[matchId]
+
+One match of the configured account with its per-match metrics. Takes no query parameters (any
+parameter is a `400`). An ID that is malformed (only letters, digits and `_`, up to 64 characters)
+or absent from the dataset returns `404 not_found`; the ID is never echoed.
+
+`data` contains `match` (the same row as in `/api/matches`), `metrics` (`eligible`, `kda`, `cs`,
+`csPerMin`, `goldPerMin`, `damagePerMin`, `killParticipation` in percent; `null` means
+unavailable, never zero) and `availability` (`scoreboard`, `timeline`). The demo dataset holds only
+the owner's row per match, so both availability flags are `false`: no other participants or
+timeline frames are invented. `meta` contains `dataset`.
+
+Example: `GET /api/matches/DEMO_0014`
+
+```json
+{
+  "data": {
+    "match": { "matchId": "DEMO_0014", "championName": "Thresh", "deaths": 0, "...": "..." },
+    "metrics": {
+      "eligible": true,
+      "kda": null,
+      "killParticipation": 51.85185185185185,
+      "...": "..."
+    },
+    "availability": { "scoreboard": false, "timeline": false }
+  },
+  "meta": { "dataset": { "mode": "demo", "provenance": "synthetic", "...": "..." } }
 }
 ```
 

@@ -30,6 +30,11 @@ export function errorResponse(
   return Response.json(body, { status, headers: { "Cache-Control": "no-store" } });
 }
 
+/** 404 for an entity that does not exist; the requested ID is not echoed. */
+export function notFoundResponse(): Response {
+  return errorResponse(404, "not_found", "The requested resource was not found.");
+}
+
 /** Validated query, or the 400 response to send instead. */
 type ParseResult<T> = { ok: true; query: T } | { ok: false; response: Response };
 
@@ -47,7 +52,13 @@ export function parseQuery<S extends z.ZodObject>(url: URL, schema: S): ParseRes
     return {
       ok: false,
       response: errorResponse(400, "invalid_query", "The query contains unknown parameters.", [
-        { param: "(unknown)", message: `Allowed parameters: ${allowed.join(", ")}.` },
+        {
+          param: "(unknown)",
+          message:
+            allowed.length > 0
+              ? `Allowed parameters: ${allowed.join(", ")}.`
+              : "This endpoint takes no query parameters.",
+        },
       ]),
     };
   }
@@ -73,14 +84,17 @@ export function parseQuery<S extends z.ZodObject>(url: URL, schema: S): ParseRes
 /**
  * Runs the repository call and sends its body as JSON. Synthetic demo data is public and changes
  * only on regeneration, so shared caches may keep it briefly; anything else (private data) must
- * never be stored by a shared cache. Failures become 503 (data source) or a generic 500.
+ * never be stored by a shared cache. `load` returns null when the requested entity does not exist
+ * (404). Failures become 503 (data source) or a generic 500.
  */
 export async function jsonFromRepository<T>(
   endpoint: string,
-  load: () => Promise<{ body: T; dataset: DatasetMeta }>,
+  load: () => Promise<{ body: T; dataset: DatasetMeta } | null>,
 ): Promise<Response> {
   try {
-    const { body, dataset } = await load();
+    const loaded = await load();
+    if (loaded === null) return notFoundResponse();
+    const { body, dataset } = loaded;
     const cacheControl = dataset.mode === "demo" ? "public, max-age=300" : "private, no-store";
     return Response.json(body, { headers: { "Cache-Control": cacheControl } });
   } catch (error) {

@@ -1,11 +1,12 @@
 import type { MatchFact } from "@/lib/contracts/schemas";
-import type { DatasetMeta } from "./analytics-repository";
+import type { DatasetMeta, MatchDetail } from "./analytics-repository";
 import type { ChampionsQuery } from "@/lib/contracts/champions-query";
 import type { MatchesQuery } from "@/lib/contracts/matches-query";
 import type { ChampionStats } from "@/lib/metrics/champions";
 
 /** Stable, documented error codes. Messages are generic and never echo request input. */
-export type ApiErrorCode = "invalid_query" | "data_source_unavailable" | "internal_error";
+export type ApiErrorCode =
+  "invalid_query" | "not_found" | "data_source_unavailable" | "internal_error";
 
 export interface ApiIssue {
   /** Query parameter the issue refers to, or "(unknown)" for parameters outside the allowlist. */
@@ -45,4 +46,10 @@ export interface ChampionsResponseBody {
     query: ChampionsQuery;
     dataset: DatasetMeta;
   };
+}
+
+/** Success envelope of GET /api/matches/[matchId]. */
+export interface MatchDetailResponseBody {
+  data: Omit<MatchDetail, "meta">;
+  meta: { dataset: DatasetMeta };
 }
