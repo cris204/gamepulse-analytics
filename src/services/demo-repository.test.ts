@@ -404,3 +404,29 @@ describe("demo repository date range filter", () => {
     });
   });
 });
+
+describe("demo repository match detail", () => {
+  const repo = createDemoRepository();
+
+  it("returns the match, its metrics and no scoreboard or timeline", async () => {
+    const detail = await repo.getMatch("DEMO_0014");
+    expect(detail?.match.matchId).toBe("DEMO_0014");
+    expect(detail?.match.deaths).toBe(0);
+    expect(detail?.metrics.kda).toBeNull(); // Perfect KDA
+    expect(detail?.availability).toEqual({ scoreboard: false, timeline: false });
+    expect(detail?.meta.mode).toBe("demo");
+  });
+
+  it("marks the remake as not eligible", async () => {
+    expect((await repo.getMatch("DEMO_0007"))?.metrics.eligible).toBe(false);
+  });
+
+  it("keeps unknown values null for the curated edge cases", async () => {
+    expect((await repo.getMatch("DEMO_0023"))?.metrics.killParticipation).toBeNull();
+    expect((await repo.getMatch("DEMO_0038"))?.metrics.csPerMin).toBeNull();
+  });
+
+  it("returns null for an ID that is not in the dataset", async () => {
+    expect(await repo.getMatch("DEMO_9999")).toBeNull();
+  });
+});

@@ -10,6 +10,7 @@ import {
 import type { ChampionsQuery } from "@/lib/contracts/champions-query";
 import { computeDailyActivity } from "@/lib/metrics/activity";
 import { computeChampionStats } from "@/lib/metrics/champions";
+import { computeMatchDetailMetrics } from "@/lib/metrics/match-detail";
 import { computeOverview, isEligible, matchKda } from "@/lib/metrics/overview";
 import type { Dir, MatchFilters, MatchesQuery, Sort } from "@/lib/contracts/matches-query";
 import type {
@@ -17,6 +18,7 @@ import type {
   ChampionOption,
   ChampionsResult,
   DatasetMeta,
+  MatchDetail,
   MatchPage,
   Overview,
 } from "./analytics-repository";
@@ -109,6 +111,7 @@ export function createDemoRepository(): AnalyticsRepository {
   }
   const player = playerSchema.parse(playerJson);
   const facts = matchFactsSchema.parse(matchFactsJson);
+  const factsById = new Map(facts.map((fact) => [fact.matchId, fact]));
 
   const meta: DatasetMeta = {
     mode: manifest.mode,
@@ -163,6 +166,17 @@ export function createDemoRepository(): AnalyticsRepository {
       return {
         champions: computeChampionStats(inScope),
         matchesInScope: inScope.length,
+        meta,
+      };
+    },
+    async getMatch(matchId: string): Promise<MatchDetail | null> {
+      const match = factsById.get(matchId);
+      if (match === undefined) return null;
+      return {
+        match,
+        metrics: computeMatchDetailMetrics(match),
+        // Synthetic facts hold only the owner's row: no other participants, no timeline.
+        availability: { scoreboard: false, timeline: false },
         meta,
       };
     },

@@ -3,6 +3,7 @@ import type { MatchesQuery } from "@/lib/contracts/matches-query";
 import type { DataMode, MatchFact, Player } from "@/lib/contracts/schemas";
 import type { DailyActivityBucket } from "@/lib/metrics/activity";
 import type { ChampionStats } from "@/lib/metrics/champions";
+import type { MatchDetailMetrics } from "@/lib/metrics/match-detail";
 import type { OverviewMetrics } from "@/lib/metrics/overview";
 
 /** Provenance/freshness metadata returned with every aggregate. */
@@ -59,6 +60,18 @@ export interface ChampionsResult {
   meta: DatasetMeta;
 }
 
+/** One match with its metrics and what extra data the source has for it. */
+export interface MatchDetail {
+  match: MatchFact;
+  metrics: MatchDetailMetrics;
+  /**
+   * Whether the data source has the other participants (scoreboard) and a timeline for this
+   * match. The demo data has neither; the UI shows an explicit "not available" state.
+   */
+  availability: { scoreboard: boolean; timeline: boolean };
+  meta: DatasetMeta;
+}
+
 /**
  * Data-source boundary for the UI. Demo (fixtures) and private (Gold export / Postgres)
  * implementations must return identical contracts; metric logic lives in src/lib/metrics.
@@ -71,4 +84,6 @@ export interface AnalyticsRepository {
   getMatches(query: MatchesQuery): Promise<MatchPage>;
   getFilterOptions(): Promise<MatchFilterOptions>;
   getChampions(query: ChampionsQuery): Promise<ChampionsResult>;
+  /** One match by ID, or null when it does not exist in the dataset. */
+  getMatch(matchId: string): Promise<MatchDetail | null>;
 }
