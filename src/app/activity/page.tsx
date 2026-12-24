@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
 import { EmptyState, Panel } from "@/components/ui/panel";
+import { SegmentedLinks } from "@/components/ui/segmented-links";
 import { StatCard } from "@/components/ui/stat-card";
 import { ActivityTable } from "@/features/activity/activity-table";
 import { PlaytimeChart } from "@/features/activity/playtime-chart";
@@ -78,7 +79,16 @@ async function ActivityReport({ searchParams }: { searchParams: Promise<RawSearc
     <div className="flex flex-col gap-6">
       <Panel title="Filters" description="All dates and weeks are in UTC. Weeks start on Monday.">
         <div className="flex flex-col gap-4">
-          <PeriodToggle by={by} params={params} />
+          <SegmentedLinks
+            label="Group by"
+            options={PERIODS.map(({ value, label }) => ({
+              label,
+              href: buildHref(PATHNAME, params, {
+                by: value === DEFAULT_ACTIVITY_PERIOD ? undefined : value,
+              }),
+              active: by === value,
+            }))}
+          />
           <MatchFilters pathname={PATHNAME} params={params} filters={query} groups={["queue"]} />
           <DateRangeFilter pathname={PATHNAME} params={params} from={query.from} to={query.to} />
         </div>
@@ -163,33 +173,6 @@ async function ActivityReport({ searchParams }: { searchParams: Promise<RawSearc
           </Panel>
         </>
       )}
-    </div>
-  );
-}
-
-function PeriodToggle({ by, params }: { by: ActivityPeriod; params: Record<string, string> }) {
-  return (
-    <div role="group" aria-label="Group by">
-      <p className="mb-1 text-xs text-muted">Group by</p>
-      <ul className="flex gap-1">
-        {PERIODS.map(({ value, label }) => (
-          <li key={value}>
-            <Link
-              href={buildHref(PATHNAME, params, {
-                by: value === DEFAULT_ACTIVITY_PERIOD ? undefined : value,
-              })}
-              aria-current={by === value ? "true" : undefined}
-              className={`inline-block rounded-md border px-2.5 py-1 text-xs ${
-                by === value
-                  ? "border-accent bg-panel-raised font-semibold text-ink"
-                  : "border-line text-muted hover:text-ink"
-              }`}
-            >
-              {label}
-            </Link>
-          </li>
-        ))}
-      </ul>
     </div>
   );
 }

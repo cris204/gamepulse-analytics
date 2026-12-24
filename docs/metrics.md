@@ -53,6 +53,16 @@ count for match totals, wins and K/D/A, but are left out of per-minute rates and
 
 "Valid minutes" means `durationSec / 60` summed over eligible matches with a valid duration.
 
+**Rolling win rate and KDA** cover the last N eligible matches in scope (N = 10 by default), ordered
+by start time and then match ID. KDA is a ratio of sums over the window. Only full windows are
+reported.
+
+**Streaks** count consecutive equal results in the same order. Remakes are skipped. An unknown result
+ends the streak, because it may or may not have continued.
+
+**Role and match length** groups use the same formulas as the overview. Groups with fewer than 5
+games are marked as a low sample. These comparisons describe past matches; they do not show causes.
+
 Activity covers only the days in the dataset. Days outside it are unavailable and are never reported
 as zero. An active day has at least one eligible match.
 

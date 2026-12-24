@@ -1,7 +1,13 @@
 import type { MatchFact } from "@/lib/contracts/schemas";
-import type { ActivityResult, DatasetMeta, MatchDetail } from "./analytics-repository";
+import type {
+  ActivityResult,
+  DatasetMeta,
+  MatchDetail,
+  PerformanceResult,
+} from "./analytics-repository";
 import type { ActivityQuery } from "@/lib/contracts/activity-query";
 import type { ChampionsQuery } from "@/lib/contracts/champions-query";
+import type { PerformanceQuery } from "@/lib/contracts/performance-query";
 import type { MatchesQuery } from "@/lib/contracts/matches-query";
 import type { ChampionStats } from "@/lib/metrics/champions";
 
@@ -61,6 +67,17 @@ export interface ActivityResponseBody {
   meta: Pick<ActivityResult, "range" | "datasetRange" | "matchesWithoutDuration"> & {
     timezone: "UTC";
     query: ActivityQuery;
+    dataset: DatasetMeta;
+  };
+}
+
+/** Success envelope of GET /api/performance. */
+export interface PerformanceResponseBody {
+  data: Omit<PerformanceResult, "meta">;
+  meta: {
+    /** Eligible games below which a group is flagged `lowSample`. */
+    minGames: number;
+    query: PerformanceQuery;
     dataset: DatasetMeta;
   };
 }

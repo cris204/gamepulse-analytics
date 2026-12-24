@@ -9,6 +9,7 @@ import {
 } from "@/lib/contracts/schemas";
 import type { ActivityQuery } from "@/lib/contracts/activity-query";
 import type { ChampionsQuery } from "@/lib/contracts/champions-query";
+import type { PerformanceQuery } from "@/lib/contracts/performance-query";
 import {
   computeActivityForDays,
   computeDailyActivity,
@@ -20,6 +21,12 @@ import {
 import { computeChampionStats } from "@/lib/metrics/champions";
 import { computeMatchDetailMetrics } from "@/lib/metrics/match-detail";
 import { computeOverview, isEligible, matchKda } from "@/lib/metrics/overview";
+import {
+  computeDurationPerformance,
+  computeRolePerformance,
+  computeStreaks,
+  computeTrend,
+} from "@/lib/metrics/performance";
 import type { Dir, MatchFilters, MatchesQuery, Sort } from "@/lib/contracts/matches-query";
 import type {
   ActivityResult,
@@ -30,6 +37,7 @@ import type {
   MatchDetail,
   MatchPage,
   Overview,
+  PerformanceResult,
 } from "./analytics-repository";
 
 /** Newest first; match ID breaks ties so ordering is stable. */
@@ -190,6 +198,17 @@ export function createDemoRepository(): AnalyticsRepository {
         matchesWithoutDuration: matches - rateSampleMatches,
         range,
         datasetRange,
+        meta,
+      };
+    },
+    async getPerformance(query: PerformanceQuery): Promise<PerformanceResult> {
+      const inScope = facts.filter((m) => matchesFilters(m, query));
+      return {
+        overall: computeOverview(inScope),
+        trend: computeTrend(inScope, query.window),
+        streaks: computeStreaks(inScope),
+        roles: computeRolePerformance(inScope),
+        durations: computeDurationPerformance(inScope),
         meta,
       };
     },

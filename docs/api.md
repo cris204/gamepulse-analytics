@@ -194,3 +194,32 @@ everything it covers. `meta` also has `matchesWithoutDuration` (counted as games
 playtime), `timezone`, `query` and `dataset`.
 
 Example: `GET /api/activity?by=week&queue=420`
+
+## GET /api/performance
+
+Rolling trend, streaks, and results by role and match length. Remakes and unknown results are
+excluded from every metric.
+
+| Param    | Values                           | Default |
+| -------- | -------------------------------- | ------- |
+| `window` | `5`, `10`, `20` matches          | `10`    |
+| `queue`  | numeric queue ID                 | all     |
+| `from`   | `YYYY-MM-DD`, first day included | none    |
+| `to`     | `YYYY-MM-DD`, last day included  | none    |
+
+Filters apply first, so windows and streaks run over consecutive matches in scope.
+
+`data` contains:
+
+- `overall`: the overview metrics for the matches in scope.
+- `trend`: one point per eligible match, oldest first, with `matchNumber`, `matchId`, `startedAt`
+  and `window` (`winRate` in percent and `kda`, `null` when the window has no deaths). `window` is
+  `null` until a full window exists.
+- `streaks`: `current` (`result`, `length`, or `null`), `longestWin` and `longestLoss`.
+- `roles` and `durations`: groups with `key`, `metrics` and `lowSample` (below `meta.minGames`).
+  Role `UNKNOWN` holds matches without a lane role. Duration keys are `short` (under 25 minutes),
+  `medium` (25 to under 35), `long` (35 or more) and `unknown`. Empty groups are left out.
+
+`meta` contains `minGames`, `query` and `dataset`.
+
+Example: `GET /api/performance?window=20&queue=420`

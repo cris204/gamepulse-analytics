@@ -1,11 +1,18 @@
 import type { ActivityQuery } from "@/lib/contracts/activity-query";
 import type { ChampionsQuery } from "@/lib/contracts/champions-query";
 import type { MatchesQuery } from "@/lib/contracts/matches-query";
-import type { DataMode, MatchFact, Player } from "@/lib/contracts/schemas";
+import type { PerformanceQuery } from "@/lib/contracts/performance-query";
+import type { DataMode, MatchFact, Player, Role } from "@/lib/contracts/schemas";
 import type { ActivitySummary, DailyActivityBucket, DayRange } from "@/lib/metrics/activity";
 import type { ChampionStats } from "@/lib/metrics/champions";
 import type { MatchDetailMetrics } from "@/lib/metrics/match-detail";
 import type { OverviewMetrics } from "@/lib/metrics/overview";
+import type {
+  DurationBand,
+  PerformanceGroup,
+  Streaks,
+  TrendPoint,
+} from "@/lib/metrics/performance";
 
 /** Provenance/freshness metadata returned with every aggregate. */
 export interface DatasetMeta {
@@ -75,6 +82,17 @@ export interface ActivityResult {
   meta: DatasetMeta;
 }
 
+/** Trends, streaks and breakdowns of the matches that pass the filters. */
+export interface PerformanceResult {
+  overall: OverviewMetrics;
+  /** One point per eligible match, oldest first. */
+  trend: TrendPoint[];
+  streaks: Streaks;
+  roles: PerformanceGroup<Role>[];
+  durations: PerformanceGroup<DurationBand>[];
+  meta: DatasetMeta;
+}
+
 /** One match with its metrics and what extra data the source has for it. */
 export interface MatchDetail {
   match: MatchFact;
@@ -100,6 +118,7 @@ export interface AnalyticsRepository {
   getFilterOptions(): Promise<MatchFilterOptions>;
   getChampions(query: ChampionsQuery): Promise<ChampionsResult>;
   getActivity(query: ActivityQuery): Promise<ActivityResult>;
+  getPerformance(query: PerformanceQuery): Promise<PerformanceResult>;
   /** One match by ID, or null when it does not exist in the dataset. */
   getMatch(matchId: string): Promise<MatchDetail | null>;
 }
