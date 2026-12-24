@@ -169,3 +169,28 @@ Example error: `GET /api/champions?result=win`
   }
 }
 ```
+
+## GET /api/activity
+
+Games and playtime per UTC day or week. Remakes and unknown results are excluded.
+
+| Param   | Values                                | Default |
+| ------- | ------------------------------------- | ------- |
+| `by`    | `day`, `week` (weeks start on Monday) | `day`   |
+| `queue` | numeric queue ID                      | all     |
+| `from`  | `YYYY-MM-DD`, first day included      | none    |
+| `to`    | `YYYY-MM-DD`, last day included       | none    |
+
+`from` and `to` follow the same rules as in `GET /api/matches`.
+
+`data.buckets` lists every period in the range, oldest first, with `date` (the day, or the Monday
+of the week), `matches`, `wins`, `losses` and `playtimeSec`; a period without games is an explicit
+zero. The first and last week can be partial. `data.summary` has `matches`, `playtimeSec`, `days`,
+`activeDays` and `busiestDay` (always a day, the earliest one on a tie, `null` without matches).
+
+Days outside the dataset are unavailable, not zero. `meta.range` is the part of the request that
+the dataset covers, or `null` (with no buckets) when they do not overlap; `meta.datasetRange` is
+everything it covers. `meta` also has `matchesWithoutDuration` (counted as games but missing from
+playtime), `timezone`, `query` and `dataset`.
+
+Example: `GET /api/activity?by=week&queue=420`

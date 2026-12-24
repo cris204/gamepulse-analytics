@@ -21,6 +21,6 @@ export const NAV_ITEMS: NavItem[] = [
   { href: "/matches", label: "Matches", icon: ListOrdered, available: true },
   { href: "/champions", label: "Champions", icon: Swords, available: true },
   { href: "/performance", label: "Performance", icon: BarChart3, available: false },
-  { href: "/activity", label: "Activity", icon: Activity, available: false },
+  { href: "/activity", label: "Activity", icon: Activity, available: true },
   { href: "/pipeline", label: "Data Pipeline", icon: Database, available: false },
 ];

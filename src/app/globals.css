@@ -13,6 +13,8 @@
   --gp-win: #34d399;
   --gp-loss: #f87171;
   --gp-warn: #fbbf24;
+  /* Neutral chart series: not a win/loss color. */
+  --gp-series: #3b82f6;
   color-scheme: dark;
 }
 

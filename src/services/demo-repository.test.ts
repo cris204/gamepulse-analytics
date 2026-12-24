@@ -430,3 +430,47 @@ describe("demo repository match detail", () => {
     expect(await repo.getMatch("DEMO_9999")).toBeNull();
   });
 });
+
+describe("demo repository activity", () => {
+  const repo = createDemoRepository();
+
+  it("agrees with the overview over the whole dataset", async () => {
+    const { summary, buckets, matchesWithoutDuration } = await repo.getActivity({ by: "day" });
+    const { metrics, dailyActivity } = await repo.getOverview();
+    expect(buckets).toEqual(dailyActivity);
+    expect(summary.matches).toBe(metrics.matches);
+    expect(summary.playtimeSec).toBe(metrics.playtimeSec);
+    expect(matchesWithoutDuration).toBe(1); // DEMO_0038
+  });
+
+  it("keeps the same totals and summary when grouped by week", async () => {
+    const day = await repo.getActivity({ by: "day", queue: 420 });
+    const week = await repo.getActivity({ by: "week", queue: 420 });
+    expect(week.summary).toEqual(day.summary);
+    expect(week.buckets.length).toBeLessThan(day.buckets.length);
+    expect(week.buckets.reduce((sum, b) => sum + b.matches, 0)).toBe(day.summary.matches);
+  });
+
+  it("filters by queue and range like the match history, minus remakes", async () => {
+    const filters = { queue: 420, from: "2026-11-20", to: "2026-12-05" };
+    const activity = await repo.getActivity({ by: "day", ...filters });
+    const history = await repo.getMatches({
+      page: 1,
+      pageSize: 100,
+      sort: "date",
+      dir: "desc",
+      ...filters,
+    });
+    expect(activity.summary.matches).toBe(history.items.filter((m) => !m.isRemake).length);
+    expect(activity.buckets).toHaveLength(16);
+  });
+
+  it("reports days outside the dataset as unavailable, not as zeros", async () => {
+    const clipped = await repo.getActivity({ by: "day", from: "2026-12-04", to: "2026-12-31" });
+    expect(clipped.range).toEqual({ from: "2026-12-04", to: "2026-12-05" });
+    expect(clipped.buckets).toHaveLength(2);
+    const outside = await repo.getActivity({ by: "day", from: "2027-01-01" });
+    expect(outside.range).toBeNull();
+    expect(outside.buckets).toEqual([]);
+  });
+});

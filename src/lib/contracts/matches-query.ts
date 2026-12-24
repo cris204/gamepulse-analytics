@@ -25,6 +25,14 @@ export const queueParamSchema = z
   .regex(/^\d{1,6}$/, "Queue must be a numeric queue ID")
   .transform(Number);
 
+/** Rule for a from/to range: an open side is valid; dates compare as YYYY-MM-DD strings. */
+export function isOrderedRange(range: { from?: string; to?: string }): boolean {
+  return !range.from || !range.to || range.from <= range.to;
+}
+
+/** Issue reported when `isOrderedRange` fails. */
+export const RANGE_ORDER_ISSUE = { message: "from must be on or before to", path: ["to"] };
+
 export function toggleDirection(dir: Dir): Dir {
   return dir === "asc" ? "desc" : "asc";
 }
@@ -60,10 +68,7 @@ export const matchesQuerySchema = z
     from: z.iso.date().optional(),
     to: z.iso.date().optional(),
   })
-  .refine((data) => !data.from || !data.to || data.from <= data.to, {
-    message: "from must be on or before to",
-    path: ["to"],
-  });
+  .refine(isOrderedRange, RANGE_ORDER_ISSUE);
 
 export type MatchesQuery = z.infer<typeof matchesQuerySchema>;
 

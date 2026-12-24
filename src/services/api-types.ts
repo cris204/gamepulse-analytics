@@ -1,5 +1,6 @@
 import type { MatchFact } from "@/lib/contracts/schemas";
-import type { DatasetMeta, MatchDetail } from "./analytics-repository";
+import type { ActivityResult, DatasetMeta, MatchDetail } from "./analytics-repository";
+import type { ActivityQuery } from "@/lib/contracts/activity-query";
 import type { ChampionsQuery } from "@/lib/contracts/champions-query";
 import type { MatchesQuery } from "@/lib/contracts/matches-query";
 import type { ChampionStats } from "@/lib/metrics/champions";
@@ -52,4 +53,14 @@ export interface ChampionsResponseBody {
 export interface MatchDetailResponseBody {
   data: Omit<MatchDetail, "meta">;
   meta: { dataset: DatasetMeta };
+}
+
+/** Success envelope of GET /api/activity. */
+export interface ActivityResponseBody {
+  data: Pick<ActivityResult, "summary" | "buckets">;
+  meta: Pick<ActivityResult, "range" | "datasetRange" | "matchesWithoutDuration"> & {
+    timezone: "UTC";
+    query: ActivityQuery;
+    dataset: DatasetMeta;
+  };
 }

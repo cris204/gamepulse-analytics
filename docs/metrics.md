@@ -53,6 +53,9 @@ count for match totals, wins and K/D/A, but are left out of per-minute rates and
 
 "Valid minutes" means `durationSec / 60` summed over eligible matches with a valid duration.
 
+Activity covers only the days in the dataset. Days outside it are unavailable and are never reported
+as zero. An active day has at least one eligible match.
+
 Gold is virtual in-game currency. It is not revenue and is unrelated to real-world purchases.
 Playtime is the sum of match durations, not time spent logged in or waiting in queue.
 

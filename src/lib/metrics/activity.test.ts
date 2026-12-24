@@ -1,6 +1,13 @@
 import { describe, expect, it } from "vitest";
 import type { MatchFact } from "@/lib/contracts/schemas";
-import { computeDailyActivity, toWeeklyActivity } from "./activity";
+import {
+  computeActivityForDays,
+  computeDailyActivity,
+  coveredRange,
+  datasetDays,
+  summarizeActivity,
+  toWeeklyActivity,
+} from "./activity";
 
 function fact(startedAt: string, overrides: Partial<MatchFact> = {}): MatchFact {
   return {
@@ -62,5 +69,62 @@ describe("computeDailyActivity", () => {
       { date: "2026-11-02", matches: 1, wins: 1, losses: 0, playtimeSec: 1800 },
       { date: "2026-11-09", matches: 1, wins: 1, losses: 0, playtimeSec: 1800 },
     ]);
+  });
+});
+
+describe("activity day ranges", () => {
+  const dataset = { from: "2026-11-02", to: "2026-11-10" };
+
+  it("turns the exclusive dataset end into its last covered day", () => {
+    expect(datasetDays("2026-11-02T00:00:00.000Z", "2026-11-11T00:00:00.000Z")).toEqual(dataset);
+    expect(datasetDays("2026-11-02T00:00:00.000Z", "2026-11-10T08:00:00.000Z")).toEqual(dataset);
+  });
+
+  it.each([
+    [{}, dataset],
+    [{ from: "2026-11-05" }, { from: "2026-11-05", to: "2026-11-10" }],
+    [{ to: "2026-11-05" }, { from: "2026-11-02", to: "2026-11-05" }],
+    [{ from: "2020-01-01", to: "2030-01-01" }, dataset],
+    [
+      { from: "2026-11-10", to: "2026-11-20" },
+      { from: "2026-11-10", to: "2026-11-10" },
+    ],
+    [{ from: "2026-11-11" }, null],
+    [{ to: "2026-11-01" }, null],
+  ])("covers %j with %j", (requested, expected) => {
+    expect(coveredRange(requested, dataset)).toEqual(expected);
+  });
+
+  it("includes the last day of an inclusive range", () => {
+    const days = computeActivityForDays([fact("2026-11-03T23:59:59.999Z")], {
+      from: "2026-11-02",
+      to: "2026-11-03",
+    });
+    expect(days.map((d) => [d.date, d.matches])).toEqual([
+      ["2026-11-02", 0],
+      ["2026-11-03", 1],
+    ]);
+  });
+});
+
+describe("summarizeActivity", () => {
+  it("counts active days and picks the earliest busiest day on a tie", () => {
+    const daily = computeActivityForDays(
+      [fact("2026-11-03T10:00:00.000Z"), fact("2026-11-05T10:00:00.000Z", { durationSec: null })],
+      { from: "2026-11-02", to: "2026-11-05" },
+    );
+    const summary = summarizeActivity(daily);
+    expect(summary).toMatchObject({ matches: 2, playtimeSec: 1800, days: 4, activeDays: 2 });
+    expect(summary.busiestDay?.date).toBe("2026-11-03");
+  });
+
+  it("has no busiest day without matches", () => {
+    expect(summarizeActivity([])).toEqual({
+      matches: 0,
+      playtimeSec: 0,
+      days: 0,
+      activeDays: 0,
+      busiestDay: null,
+    });
   });
 });

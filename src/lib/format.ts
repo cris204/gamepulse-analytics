@@ -66,3 +66,12 @@ export function formatUtcDate(iso: string): string {
     year: "numeric",
   });
 }
+
+/** Month and day of a YYYY-MM-DD date, for chart axes. */
+export function formatShortUtcDate(date: string): string {
+  return new Date(`${date}T00:00:00.000Z`).toLocaleDateString("en-US", {
+    timeZone: "UTC",
+    month: "short",
+    day: "numeric",
+  });
+}

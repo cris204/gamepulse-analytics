@@ -62,3 +62,62 @@ export function toWeeklyActivity(daily: DailyActivityBucket[]): DailyActivityBuc
   }
   return [...weeks.values()];
 }
+
+/** Inclusive UTC calendar days, YYYY-MM-DD. */
+export interface DayRange {
+  from: string;
+  to: string;
+}
+
+/** Days the dataset covers, from its half-open [rangeStart, rangeEnd) interval. */
+export function datasetDays(rangeStart: string, rangeEnd: string): DayRange {
+  return {
+    from: rangeStart.slice(0, 10),
+    to: new Date(Date.parse(rangeEnd) - 1).toISOString().slice(0, 10),
+  };
+}
+
+/**
+ * Part of the requested range that the dataset covers, or null when they do not overlap.
+ * Days outside the dataset are unavailable, so they must not be reported as days with zero games.
+ */
+export function coveredRange(
+  requested: { from?: string; to?: string },
+  dataset: DayRange,
+): DayRange | null {
+  const from = requested.from && requested.from > dataset.from ? requested.from : dataset.from;
+  const to = requested.to && requested.to < dataset.to ? requested.to : dataset.to;
+  return from <= to ? { from, to } : null;
+}
+
+/** `computeDailyActivity` over inclusive days. */
+export function computeActivityForDays(facts: MatchFact[], range: DayRange): DailyActivityBucket[] {
+  const end = new Date(Date.parse(`${range.to}T00:00:00.000Z`) + DAY_MS).toISOString();
+  return computeDailyActivity(facts, range.from, end);
+}
+
+export interface ActivitySummary {
+  /** Eligible matches. */
+  matches: number;
+  playtimeSec: number;
+  /** Days in the range, with or without games. */
+  days: number;
+  /** Days with at least one eligible match. */
+  activeDays: number;
+  /** Most matches in one day (the earliest one on a tie); null without matches. */
+  busiestDay: DailyActivityBucket | null;
+}
+
+export function summarizeActivity(daily: DailyActivityBucket[]): ActivitySummary {
+  let busiestDay: DailyActivityBucket | null = null;
+  let matches = 0;
+  let playtimeSec = 0;
+  let activeDays = 0;
+  for (const day of daily) {
+    matches += day.matches;
+    playtimeSec += day.playtimeSec;
+    if (day.matches > 0) activeDays += 1;
+    if (day.matches > (busiestDay?.matches ?? 0)) busiestDay = day;
+  }
+  return { matches, playtimeSec, days: daily.length, activeDays, busiestDay };
+}

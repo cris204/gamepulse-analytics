@@ -7,13 +7,22 @@ import {
   playerSchema,
   type MatchFact,
 } from "@/lib/contracts/schemas";
+import type { ActivityQuery } from "@/lib/contracts/activity-query";
 import type { ChampionsQuery } from "@/lib/contracts/champions-query";
-import { computeDailyActivity } from "@/lib/metrics/activity";
+import {
+  computeActivityForDays,
+  computeDailyActivity,
+  coveredRange,
+  datasetDays,
+  summarizeActivity,
+  toWeeklyActivity,
+} from "@/lib/metrics/activity";
 import { computeChampionStats } from "@/lib/metrics/champions";
 import { computeMatchDetailMetrics } from "@/lib/metrics/match-detail";
 import { computeOverview, isEligible, matchKda } from "@/lib/metrics/overview";
 import type { Dir, MatchFilters, MatchesQuery, Sort } from "@/lib/contracts/matches-query";
 import type {
+  ActivityResult,
   AnalyticsRepository,
   ChampionOption,
   ChampionsResult,
@@ -166,6 +175,21 @@ export function createDemoRepository(): AnalyticsRepository {
       return {
         champions: computeChampionStats(inScope),
         matchesInScope: inScope.length,
+        meta,
+      };
+    },
+    async getActivity(query: ActivityQuery): Promise<ActivityResult> {
+      const datasetRange = datasetDays(manifest.rangeStart, manifest.rangeEnd);
+      const range = coveredRange(query, datasetRange);
+      const inScope = facts.filter((m) => matchesFilters(m, query));
+      const daily = range === null ? [] : computeActivityForDays(inScope, range);
+      const { matches, rateSampleMatches } = computeOverview(inScope);
+      return {
+        buckets: query.by === "week" ? toWeeklyActivity(daily) : daily,
+        summary: summarizeActivity(daily),
+        matchesWithoutDuration: matches - rateSampleMatches,
+        range,
+        datasetRange,
         meta,
       };
     },

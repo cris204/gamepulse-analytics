@@ -1,7 +1,8 @@
+import type { ActivityQuery } from "@/lib/contracts/activity-query";
 import type { ChampionsQuery } from "@/lib/contracts/champions-query";
 import type { MatchesQuery } from "@/lib/contracts/matches-query";
 import type { DataMode, MatchFact, Player } from "@/lib/contracts/schemas";
-import type { DailyActivityBucket } from "@/lib/metrics/activity";
+import type { ActivitySummary, DailyActivityBucket, DayRange } from "@/lib/metrics/activity";
 import type { ChampionStats } from "@/lib/metrics/champions";
 import type { MatchDetailMetrics } from "@/lib/metrics/match-detail";
 import type { OverviewMetrics } from "@/lib/metrics/overview";
@@ -60,6 +61,20 @@ export interface ChampionsResult {
   meta: DatasetMeta;
 }
 
+/** Games and playtime per UTC day or week, for the matches that pass the filters. */
+export interface ActivityResult {
+  /** One per day or per week (dated on its Monday), oldest first; empty when range is null. */
+  buckets: DailyActivityBucket[];
+  summary: ActivitySummary;
+  /** Eligible matches left out of playtime because their duration is unknown. */
+  matchesWithoutDuration: number;
+  /** Days actually reported; null when the request lies outside the dataset. */
+  range: DayRange | null;
+  /** Days the dataset covers. Anything else is unavailable, not zero. */
+  datasetRange: DayRange;
+  meta: DatasetMeta;
+}
+
 /** One match with its metrics and what extra data the source has for it. */
 export interface MatchDetail {
   match: MatchFact;
@@ -84,6 +99,7 @@ export interface AnalyticsRepository {
   getMatches(query: MatchesQuery): Promise<MatchPage>;
   getFilterOptions(): Promise<MatchFilterOptions>;
   getChampions(query: ChampionsQuery): Promise<ChampionsResult>;
+  getActivity(query: ActivityQuery): Promise<ActivityResult>;
   /** One match by ID, or null when it does not exist in the dataset. */
   getMatch(matchId: string): Promise<MatchDetail | null>;
 }
