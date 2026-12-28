@@ -2,14 +2,34 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { Suspense } from "react";
 import { NAV_ITEMS } from "./nav-items";
 
-export function SidebarNav({ onNavigate }: { onNavigate?: () => void }) {
-  const pathname = usePathname();
+interface Props {
+  onNavigate?: () => void;
+}
+
+/**
+ * On dynamic routes such as /matches/[matchId] the pathname is unknown at build time, so
+ * usePathname suspends. Until it resolves, the same links show without an active item.
+ */
+export function SidebarNav(props: Props) {
+  return (
+    <Suspense fallback={<NavList {...props} pathname={null} />}>
+      <CurrentNavList {...props} />
+    </Suspense>
+  );
+}
+
+function CurrentNavList(props: Props) {
+  return <NavList {...props} pathname={usePathname()} />;
+}
+
+function NavList({ onNavigate, pathname }: Props & { pathname: string | null }) {
   return (
     <ul className="flex flex-col gap-1">
       {NAV_ITEMS.map(({ href, label, icon: Icon, available }) => {
-        const active = href === "/" ? pathname === "/" : pathname.startsWith(href);
+        const active = href === "/" ? pathname === "/" : (pathname?.startsWith(href) ?? false);
         const base = "flex items-center gap-3 rounded-lg px-3 py-2 text-sm";
         if (!available) {
           return (
